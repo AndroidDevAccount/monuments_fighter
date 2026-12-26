@@ -1257,7 +1257,10 @@
       if (f.stateTicks >= 10) { f.state = 'IDLE'; f.stateTicks = 0; }
       return;
     }
-    if (f.state === 'VICTORY' || f.state === 'DEFEAT') { f.vx *= Math.pow(0.8, dt); applyPhysics(f, dt); return; }
+    if (f.state === 'VICTORY' || f.state === 'DEFEAT') {
+      if (f.flashTicks > 0) f.flashTicks = Math.max(0, f.flashTicks - dt);
+      f.vx *= Math.pow(0.8, dt); applyPhysics(f, dt); return;
+    }
 
     if (isAttacking(f)) {
       const prevT = Math.floor(f.stateTicks);
@@ -1695,6 +1698,8 @@
     const f = fatality;
     if (!f) return;
     f.ticks++;
+    if (cpu.flashTicks > 0) cpu.flashTicks = Math.max(0, cpu.flashTicks - 1);
+    if (player.flashTicks > 0) player.flashTicks = Math.max(0, player.flashTicks - 1);
     const tx = cpu.x;
 
     if (f.kind === 'DEEP_DISH') {
@@ -1788,7 +1793,7 @@
           // Immediate bullet impact sparks, red mist & green chips on Liberty!
           const hitX = tx + (Math.random() - 0.5) * 32;
           f.bulletHoles.push({ dx: hitX - tx, y: by });
-          cpu.flashTicks = 3;
+          cpu.flashTicks = 1;
           spawnParticles(hitX, by, 7, ['#FFFFFF','#FFEE55','#FF4422','#C81212','#6ED4AE'], 6.5, 5.2, 0.16, 3);
         }
       } else if (f.ticks === 106) {
@@ -1816,7 +1821,7 @@
       }
       if (f.ticks % 7 === 0 && f.ticks < 104) playSfx('squeak');
       if (f.ticks > 40 && f.ticks < 104 && f.ticks % 9 === 0) {
-        cpu.flashTicks = 3;
+        cpu.flashTicks = 1;
         spawnParticles(tx + (Math.random() - 0.5) * 30, 30 + Math.random() * 50, 5, ['#2A2E38','#8892A8','#C8D0DC','#C81212'], 4, 5, 0.2, 3);
       }
       if (f.ticks === 104) {
@@ -1855,7 +1860,7 @@
           f.stuck = true;
           f.sliceX = tx - f.dir * 14;
           triggerShake(16, 6);
-          cpu.flashTicks = 2;
+          cpu.flashTicks = 1;
           playSfx('heavy'); playSfx('splat');
           spawnParticles(tx, 74, 30, ['#FFD23F','#F2A81D','#D92218','#FF6A3A','#C8D0DC'], 9, 8, 0.2, 4);
           spawnParticles(tx, 78, 70, ['#FF1A1A','#C81212','#8A0A0A','#FF4040'], 12, 16, 0.22, 4);
@@ -1878,10 +1883,10 @@
         if (Math.abs(d) > 6) f.louX += Math.sign(d) * 6; else f.louX = stopX;
       }
       if (f.ticks >= 56 && f.ticks < 70) f.stab = Math.min(1, f.stab + 0.12);
-      if (f.ticks === 60) { f.injected = true; playSfx('needle'); cpu.flashTicks = 4; }
+      if (f.ticks === 60) { f.injected = true; playSfx('needle'); cpu.flashTicks = 1; }
       if (f.ticks >= 62 && f.ticks < 104) {
         f.swell = 1 + (f.ticks - 62) / 42 * 0.55;
-        if (f.ticks % 8 === 0) { playSfx('inflate'); cpu.flashTicks = 3; }
+        if (f.ticks % 8 === 0) { playSfx('inflate'); cpu.flashTicks = 1; }
       }
       if (f.ticks === 104) {
         f.exploded = true;
@@ -1901,6 +1906,8 @@
     }
     if (f.ticks >= (f.kind === 'PIZZA_SLICE' ? 300 : 205)) {
       cpu.hp = 0;
+      cpu.flashTicks = 0;
+      player.flashTicks = 0;
       fatality = null;
       resolveRoundEnd(false);
     }
