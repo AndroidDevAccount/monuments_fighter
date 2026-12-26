@@ -2910,44 +2910,6 @@
       drawPipeLegAndDirtFoot(wp === 1 ? 5 : wp === 3 ? 1 : 3, legH, false);
     }
 
-    // 9-Tube Stepped Skyscraper Torso
-    const bodyH = isCrouching(f) ? 24 : 35;
-    oBoxS(ox, oy, -13, -12 - (bodyH >> 1), 26, bodyH >> 1, right, mid, s);
-    mRectS(ox, oy, -12, -11 - (bodyH >> 1), 8, (bodyH >> 1) - 2, right, dark, s);
-    mRectS(ox, oy, 5, -11 - (bodyH >> 1), 7, (bodyH >> 1) - 2, right, light, s);
-
-    const midTop = -12 - bodyH + 6;
-    oBoxS(ox, oy, -10, midTop, 20, 14, right, mid, s);
-    mRectS(ox, oy, 4, midTop + 1, 5, 12, right, light, s);
-
-    const crownTop = midTop - 10;
-    oBoxS(ox, oy, -7, crownTop, 14, 11, right, mid, s);
-    mRectS(ox, oy, -7, crownTop, 14, 1, right, rim, s);
-
-    // Office windows
-    for (let wy = crownTop + 3; wy < -15; wy += 4) {
-      const hs = wy < midTop ? 5 : wy < -12 - (bodyH >> 1) ? 8 : 11;
-      for (let wx = -hs + 1; wx < hs; wx += 4) {
-        mRectS(ox, oy, wx, wy, 2, 2, right, ((wx + wy + (tick / 20 | 0)) & 3) === 0 ? winC : winG, s);
-      }
-    }
-    // Visor eyes
-    mRectS(ox, oy, -2, crownTop + 3, 8, 4, right, '#0A0B12', s);
-    mRectS(ox, oy, -1, crownTop + 4, 3, 2, right, '#44FFFF', s);
-    mRectS(ox, oy, 3, crownTop + 4, 3, 2, right, '#44FFFF', s);
-
-    // Twin Broadcast Antennas
-    const antH = 15;
-    mRectS(ox, oy, -5, crownTop - antH, 3, antH, right, '#0A0B12', s);
-    mRectS(ox, oy, -4, crownTop - antH + 1, 1, antH - 1, right, '#E6EEF8', s);
-    mRectS(ox, oy, 2, crownTop - antH, 3, antH, right, '#0A0B12', s);
-    mRectS(ox, oy, 3, crownTop - antH + 1, 1, antH - 1, right, '#E6EEF8', s);
-    const chg = ['SPECIAL_PROJ','SPECIAL_SUPER','SPECIAL_UPPER'].includes(f.state);
-    const tip = chg ? ((tick & 2) ? '#FFFFFF' : '#66F0FF') : (((tick / 14) | 0) & 1 ? '#881122' : '#FF3344');
-    mRectS(ox, oy, -5, crownTop - antH - 2, 3, 2, right, tip, s);
-    mRectS(ox, oy, 2, crownTop - antH - 2, 3, 2, right, tip, s);
-    if (chg) mRectS(ox, oy, -3, crownTop - antH + 3 + (tick % 6), 6, 2, right, '#66F0FF', s);
-
     // Helper: draw a crisp 16-bit gleaming chrome CRAFTSMAN open-end wrench pointing right (or up!)
     const chDark = flash ? '#FFFFFF' : '#586678';
     const chMid  = flash ? '#FFFFFF' : '#B8C6D8';
@@ -2956,7 +2918,7 @@
     const crRed  = flash ? '#FFFFFF' : '#D91E1E';
     const crRedH = flash ? '#FFFFFF' : '#FF6B5A';
 
-    // Arms: Giant 2x-reach CRAFTSMAN Chrome Wrench punch that grows HUGE as it strikes & shrinks back!
+    // Punching arm is drawn behind the body so it extends cleanly out from the side of the skyscraper!
     if (f.state === 'PUNCH' || f.state === 'CROUCH_PUNCH' || f.state === 'JUMP_PUNCH') {
       const ayArm = f.state === 'CROUCH_PUNCH' ? -24 : -36;
       const armLen = Math.round(14 + ext * 34); // reaches 48 texels (96px!) at peak, shrinks back smoothly!
@@ -3025,7 +2987,47 @@
       mRectS(ox, oy, hx + 2, lowY + jawT - 1, headW - 3, 1, right, chDark, s); // bottom shadow
       // Inner hexagonal bolt-grip flat at the back of the U-mouth
       mRectS(ox, oy, hx + neckW - 1, hy + jawT, 2, Math.max(2, headH - jawT * 2), right, chDark, s);
-    } else if (f.state === 'SPECIAL_UPPER') {
+    }
+
+    // 9-Tube Stepped Skyscraper Torso
+    const bodyH = isCrouching(f) ? 24 : 35;
+    oBoxS(ox, oy, -13, -12 - (bodyH >> 1), 26, bodyH >> 1, right, mid, s);
+    mRectS(ox, oy, -12, -11 - (bodyH >> 1), 8, (bodyH >> 1) - 2, right, dark, s);
+    mRectS(ox, oy, 5, -11 - (bodyH >> 1), 7, (bodyH >> 1) - 2, right, light, s);
+
+    const midTop = -12 - bodyH + 6;
+    oBoxS(ox, oy, -10, midTop, 20, 14, right, mid, s);
+    mRectS(ox, oy, 4, midTop + 1, 5, 12, right, light, s);
+
+    const crownTop = midTop - 10;
+    oBoxS(ox, oy, -7, crownTop, 14, 11, right, mid, s);
+    mRectS(ox, oy, -7, crownTop, 14, 1, right, rim, s);
+
+    // Office windows
+    for (let wy = crownTop + 3; wy < -15; wy += 4) {
+      const hs = wy < midTop ? 5 : wy < -12 - (bodyH >> 1) ? 8 : 11;
+      for (let wx = -hs + 1; wx < hs; wx += 4) {
+        mRectS(ox, oy, wx, wy, 2, 2, right, ((wx + wy + (tick / 20 | 0)) & 3) === 0 ? winC : winG, s);
+      }
+    }
+    // Visor eyes
+    mRectS(ox, oy, -2, crownTop + 3, 8, 4, right, '#0A0B12', s);
+    mRectS(ox, oy, -1, crownTop + 4, 3, 2, right, '#44FFFF', s);
+    mRectS(ox, oy, 3, crownTop + 4, 3, 2, right, '#44FFFF', s);
+
+    // Twin Broadcast Antennas
+    const antH = 15;
+    mRectS(ox, oy, -5, crownTop - antH, 3, antH, right, '#0A0B12', s);
+    mRectS(ox, oy, -4, crownTop - antH + 1, 1, antH - 1, right, '#E6EEF8', s);
+    mRectS(ox, oy, 2, crownTop - antH, 3, antH, right, '#0A0B12', s);
+    mRectS(ox, oy, 3, crownTop - antH + 1, 1, antH - 1, right, '#E6EEF8', s);
+    const chg = ['SPECIAL_PROJ','SPECIAL_SUPER','SPECIAL_UPPER'].includes(f.state);
+    const tip = chg ? ((tick & 2) ? '#FFFFFF' : '#66F0FF') : (((tick / 14) | 0) & 1 ? '#881122' : '#FF3344');
+    mRectS(ox, oy, -5, crownTop - antH - 2, 3, 2, right, tip, s);
+    mRectS(ox, oy, 2, crownTop - antH - 2, 3, 2, right, tip, s);
+    if (chg) mRectS(ox, oy, -3, crownTop - antH + 3 + (tick % 6), 6, 2, right, '#66F0FF', s);
+
+    if (f.state === 'SPECIAL_UPPER') {
       // Rising vertical CRAFTSMAN chrome wrench uppercut!
       const headS = Math.round(11 + ext * 7);
       const jawT = Math.max(3, Math.round(headS * 0.28));
@@ -3069,7 +3071,7 @@
       oBoxS(ox, oy, 10, -78, 3, 7, right, chHi, s);
       oBoxS(ox, oy, 17, -78, 3, 7, right, chSpec, s);
       oBoxS(ox, oy, 11, -74, 8, 3, right, chMid, s);
-    } else {
+    } else if (f.state !== 'PUNCH' && f.state !== 'CROUCH_PUNCH' && f.state !== 'JUMP_PUNCH') {
       // Idle / lumbering stance: holding his signature CRAFTSMAN red-stripe chrome wrench at the ready!
       const fb = (((tick / 10) | 0) & 1);
       oBoxS(ox, oy, -17, -34 + fb, 7, 13, right, dark, s);
@@ -3292,6 +3294,14 @@
       drawPixelGrid(LIB_FLAMES[ft], ox, oy, -21, coreY - 11 + sw, right, false, s);
     }
 
+    if (f.state === 'PUNCH' || f.state === 'CROUCH_PUNCH' || f.state === 'JUMP_PUNCH') {
+      const armY = f.state === 'CROUCH_PUNCH' ? -24 : -33;
+      const reach = Math.round(10 + ext * 18);
+      oBoxS(ox, oy, 4, armY, reach, 6, right, mid, s);
+      mRectS(ox, oy, 6, armY + 1, Math.max(4, reach - 4), 2, right, light, s);
+      drawPixelGrid(LIB_TABLET_SHIELD, ox, oy, 4 + reach - 2, armY - 6, right, flash, s);
+    }
+
     drawPixelGrid(LIB_CORE, ox, oy, coreX, coreY, right, flash, s);
 
     // Expressive grimacing face whenever Statue of Liberty gets hit!
@@ -3313,13 +3323,7 @@
       mRectS(ox, oy, 7, coreY + 10, 2, 2, right, '#FFEE55', s);
     }
 
-    if (f.state === 'PUNCH' || f.state === 'CROUCH_PUNCH' || f.state === 'JUMP_PUNCH') {
-      const armY = f.state === 'CROUCH_PUNCH' ? -24 : -33;
-      const reach = Math.round(10 + ext * 18);
-      oBoxS(ox, oy, 4, armY, reach, 6, right, mid, s);
-      mRectS(ox, oy, 6, armY + 1, Math.max(4, reach - 4), 2, right, light, s);
-      drawPixelGrid(LIB_TABLET_SHIELD, ox, oy, 4 + reach - 2, armY - 6, right, flash, s);
-    } else if (f.state === 'SPECIAL_UPPER') {
+    if (f.state === 'SPECIAL_UPPER') {
       drawPixelGrid(LIB_TORCH_UP, ox, oy, 0, coreY - 14, right, flash, s);
       drawPixelGrid(LIB_FLAMES[ft], ox, oy, 0, coreY - 19, right, false, s);
       mRectS(ox, oy, 1, coreY - 23, 7, 5, right, ft === 0 ? '#FFF058' : '#FFA21B', s);
@@ -3329,7 +3333,7 @@
       if (f.state === 'SPECIAL_SUPER') mRectS(ox, oy, 18, -41, 8, 4, right, '#FFF058', s);
     } else if (isBlocking(f)) {
       drawPixelGrid(LIB_TABLET_SHIELD, ox, oy, 8, -42, right, flash, s);
-    } else {
+    } else if (f.state !== 'PUNCH' && f.state !== 'CROUCH_PUNCH' && f.state !== 'JUMP_PUNCH') {
       const sw = (((tick / 12) | 0) & 1);
       drawPixelGrid(LIB_TABLET_IDLE, ox, oy, 8, coreY + 21 - sw, right, flash, s);
     }
