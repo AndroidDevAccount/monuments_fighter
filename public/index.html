@@ -175,6 +175,10 @@
     liberty_wins: ['vo_liberty_wins.mp3', 'Statue of Liberty Wins!'],
     lincoln_wins: ['vo_lincoln_wins.mp3', 'Lincoln Memorial Wins!'],
     arch_wins:    ['vo_arch_wins.mp3',    'Gateway Arch Wins!'],
+    eiffel_wins:  ['vo_eiffel_wins.mp3',  'Eiffel Tower Wins!'],
+    big_ben_wins: ['vo_big_ben_wins.mp3', 'Big Ben Wins!'],
+    taj_mahal_wins: ['vo_taj_mahal_wins.mp3', 'Taj Mahal Wins!'],
+    pyramids_wins:  ['vo_pyramids_wins.mp3',  'Great Pyramid Wins!'],
     hotdog:       ['vo_hotdog.mp3',       'Hot Dog Attack!'],
     washington:   ['vo_washington.mp3',   'Washington Monument!'],
     beef_rain:    ['vo_beef_rain.mp3',    'Italian Beef Rain!'],
@@ -661,15 +665,21 @@
 
   // --- Game State ---
   const MONUMENTS = {
-    SEARS: { id: 'SEARS', name: 'SEARS TOWER', short: 'SEARS', origin: 'CHICAGO, IL', special: 'CHICAGO DOG', superName: 'ITALIAN BEEF RAIN', accent: '#5CE1E6' },
-    LIBERTY: { id: 'LIBERTY', name: 'STATUE OF LIBERTY', short: 'LIBERTY', origin: 'NEW YORK, NY', special: 'TORCH FIREBALL', superName: 'INFERNO WAVE', accent: '#FF9B2E' },
-    LINCOLN: { id: 'LINCOLN', name: 'LINCOLN MEMORIAL', short: 'LINCOLN', origin: 'WASHINGTON, D.C.', special: 'STOVEPIPE HAT', superName: 'FOUR SCORE', accent: '#FFFFFF' },
-    ARCH: { id: 'ARCH', name: 'GATEWAY ARCH', short: 'ARCH', origin: 'ST. LOUIS, MO', special: 'HELI-SPIN', superName: 'GATEWAY GALE', accent: '#7CEEFF' }
+    SEARS:     { id: 'SEARS',     name: 'SEARS TOWER',       short: 'SEARS',    origin: 'CHICAGO, IL',      special: 'CHICAGO DOG',   superName: 'ITALIAN BEEF RAIN', accent: '#5CE1E6', mapX: 92,  mapY: 86 },
+    LIBERTY:   { id: 'LIBERTY',   name: 'STATUE OF LIBERTY', short: 'LIBERTY',  origin: 'NEW YORK, NY',     special: 'TORCH FIREBALL',superName: 'INFERNO WAVE',      accent: '#FF9B2E', mapX: 116, mapY: 88 },
+    LINCOLN:   { id: 'LINCOLN',   name: 'LINCOLN MEMORIAL',  short: 'LINCOLN',  origin: 'WASHINGTON, D.C.', special: 'STOVEPIPE HAT', superName: 'FOUR SCORE',        accent: '#FFFFFF', mapX: 108, mapY: 95 },
+    ARCH:      { id: 'ARCH',      name: 'GATEWAY ARCH',      short: 'ARCH',     origin: 'ST. LOUIS, MO',    special: 'HELI-SPIN',     superName: 'GATEWAY GALE',      accent: '#7CEEFF', mapX: 88,  mapY: 96 },
+    EIFFEL:    { id: 'EIFFEL',    name: 'EIFFEL TOWER',      short: 'EIFFEL',   origin: 'PARIS, FRANCE',    special: 'BAGUETTE',      superName: 'PARIS LIGHTS',      accent: '#F4A8FF', mapX: 192, mapY: 80 },
+    BIG_BEN:   { id: 'BIG_BEN',   name: 'BIG BEN',           short: 'BIG BEN',  origin: 'LONDON, UK',       special: 'SONIC CHIME',   superName: 'MIDNIGHT TOLL',     accent: '#FFE066', mapX: 184, mapY: 71 },
+    TAJ_MAHAL: { id: 'TAJ_MAHAL', name: 'TAJ MAHAL',         short: 'TAJ MAHAL',origin: 'AGRA, INDIA',      special: 'LOTUS CHAKRA',  superName: 'MUGHAL SOLAR',      accent: '#FFB8D2', mapX: 276, mapY: 104 },
+    PYRAMIDS:  { id: 'PYRAMIDS',  name: 'GREAT PYRAMID',     short: 'PYRAMID',  origin: 'GIZA, EGYPT',      special: 'SCARAB BLAST',  superName: 'RA SOLAR BEAM',     accent: '#FFD24C', mapX: 218, mapY: 108 }
   };
-  const ROSTER = ['SEARS', 'LIBERTY', 'LINCOLN', 'ARCH'];
+  const ROSTER = ['SEARS', 'LIBERTY', 'LINCOLN', 'ARCH', 'EIFFEL', 'BIG_BEN', 'TAJ_MAHAL', 'PYRAMIDS'];
 
-  let screen = 'TITLE'; // TITLE, SELECT, FIGHT, VICTORY
+  let screen = 'TITLE'; // TITLE, SELECT, WORLD_MAP, FIGHT, VICTORY
   let selected = 'SEARS';
+  let stageType = 'LIBERTY';
+  let tourQueue = [], tourIndex = 0, tourDefeated = [], mapTicks = 0, mapFromType = 'SEARS', mapToType = 'LIBERTY';
   let tick = 0;
   let roundNum = 1, roundPhase = 'INTRO', phaseTicks = 0, roundTimer = 99, timerSub = 0;
   let hitstop = 0, slowMoTicks = 0, superFlash = 0, shakeTicks = 0, shakeMag = 0;
@@ -696,7 +706,7 @@
   // Attempt gentle autoplay on load (silently waits for first tap/key if browser blocks it)
   syncBgm(false);
 
-  // Sears Tower: heavy, slow, plodding Earthquake-style skyscraper; Liberty: nimble; Lincoln: fastest punches & kicks; Arch: agile aerial spinner!
+  // Per-monument movement & frame data
   function getFighterStats(f) {
     if (f.type === 'SEARS') {
       return {
@@ -723,6 +733,42 @@
         punchDur: 17, crouchPunchDur: 16, jumpPunchDur: 20,
         kickDur: 22, sweepDur: 25, jumpKickDur: 22,
         projDur: 44, upperDur: 34
+      };
+    }
+    if (f.type === 'EIFFEL') {
+      return {
+        walkFwd: 2.75, walkBack: 2.20,
+        jumpVy: 12.2, jumpVx: 4.00, grav: 0.58,
+        punchDur: 15, crouchPunchDur: 14, jumpPunchDur: 18,
+        kickDur: 19, sweepDur: 22, jumpKickDur: 20,
+        projDur: 52, upperDur: 31
+      };
+    }
+    if (f.type === 'BIG_BEN') {
+      return {
+        walkFwd: 1.75, walkBack: 1.40,
+        jumpVy: 11.5, jumpVx: 3.30, grav: 0.61,
+        punchDur: 21, crouchPunchDur: 20, jumpPunchDur: 22,
+        kickDur: 25, sweepDur: 27, jumpKickDur: 24,
+        projDur: 56, upperDur: 36
+      };
+    }
+    if (f.type === 'TAJ_MAHAL') {
+      return {
+        walkFwd: 2.40, walkBack: 1.95,
+        jumpVy: 12.0, jumpVx: 3.75, grav: 0.59,
+        punchDur: 16, crouchPunchDur: 15, jumpPunchDur: 19,
+        kickDur: 21, sweepDur: 24, jumpKickDur: 21,
+        projDur: 52, upperDur: 32
+      };
+    }
+    if (f.type === 'PYRAMIDS') {
+      return {
+        walkFwd: 1.85, walkBack: 1.50,
+        jumpVy: 11.6, jumpVx: 3.40, grav: 0.61,
+        punchDur: 19, crouchPunchDur: 18, jumpPunchDur: 21,
+        kickDur: 23, sweepDur: 26, jumpKickDur: 23,
+        projDur: 54, upperDur: 34
       };
     }
     return {
@@ -967,16 +1013,52 @@
     ];
   }
 
-  function startMatch(choice) {
+  function startMatch(choice, directOpp = null) {
     selected = choice;
+    if (directOpp) {
+      tourQueue = [directOpp];
+      tourIndex = 0;
+      tourDefeated = [];
+      beginTourFight(choice, directOpp);
+      return;
+    }
+    tourQueue = ROSTER.filter(id => id !== choice);
+    tourIndex = 0;
+    tourDefeated = [];
+    mapFromType = choice;
+    mapToType = tourQueue[0];
+    mapTicks = 0;
+    screen = 'WORLD_MAP';
+    syncBgm(true);
+    playSfx('ui');
+  }
+
+  function beginTourFight(choice, oppChoice) {
     screen = 'FIGHT';
     roundNum = 1;
-    const cpuChoice = ROSTER[(ROSTER.indexOf(choice) + 1) % ROSTER.length];
+    stageType = oppChoice;
     player = makeFighter(1, choice, true, 120, true);
-    cpu = makeFighter(2, cpuChoice, false, 264, false);
+    cpu = makeFighter(2, oppChoice, false, 264, false);
     syncBgm(true);
     startRound();
     playSfx('ui');
+  }
+
+  function advanceAfterVictory() {
+    if (matchWinnerType === selected && tourQueue.length > 0 && tourIndex + 1 < tourQueue.length) {
+      tourDefeated.push(tourQueue[tourIndex]);
+      mapFromType = tourQueue[tourIndex];
+      tourIndex++;
+      mapToType = tourQueue[tourIndex];
+      mapTicks = 0;
+      screen = 'WORLD_MAP';
+      syncBgm(true);
+      playSfx('ui');
+    } else {
+      screen = 'TITLE';
+      syncBgm(true);
+      playSfx('ui');
+    }
   }
 
   function startRound() {
@@ -1050,11 +1132,16 @@
       const idx = ROSTER.indexOf(selected);
       if (k === 'arrowleft' || k === 'a') { selected = ROSTER[(idx + ROSTER.length - 1) % ROSTER.length]; playSfx('ui'); }
       else if (k === 'arrowright' || k === 'd') { selected = ROSTER[(idx + 1) % ROSTER.length]; playSfx('ui'); }
+      else if (k === 'arrowup' || k === 'w' || k === 'arrowdown' || k === 's') { selected = ROSTER[(idx + 4) % ROSTER.length]; playSfx('ui'); }
       else if (k === 'enter' || k === ' ' || k === 'j' || k === 'z') startMatch(selected);
       return;
     }
+    if (screen === 'WORLD_MAP') {
+      if (mapTicks > 20) beginTourFight(selected, mapToType);
+      return;
+    }
     if (screen === 'VICTORY') {
-      if (victoryTicks > 45) { screen = 'TITLE'; syncBgm(true); playSfx('ui'); }
+      if (victoryTicks > 45) advanceAfterVictory();
       return;
     }
     if (k === 'arrowleft' || k === 'a') held.left = true;
@@ -1084,13 +1171,16 @@
     const cx = ((e.clientX - rect.left) / rect.width) * W;
     const cy = ((e.clientY - rect.top) / rect.height) * H;
     if (screen === 'SELECT') {
-      if (cy > 180) { startMatch(selected); return; }
-      const pickIdx = Math.min(ROSTER.length - 1, Math.max(0, Math.floor((cx - 8) / 92)));
-      const pick = ROSTER[pickIdx];
+      if (cy > 186) { startMatch(selected); return; }
+      const col = Math.min(3, Math.max(0, Math.floor((cx - 8) / 92)));
+      const row = cy < 110 ? 0 : 1;
+      const pick = ROSTER[row * 4 + col];
       if (selected === pick) startMatch(pick);
       else { selected = pick; playSfx('ui'); }
+    } else if (screen === 'WORLD_MAP') {
+      if (mapTicks > 15) beginTourFight(selected, mapToType);
     } else if (screen === 'VICTORY') {
-      if (victoryTicks > 35) { screen = 'TITLE'; syncBgm(true); playSfx('ui'); }
+      if (victoryTicks > 35) advanceAfterVictory();
     }
   });
 
@@ -1130,7 +1220,8 @@
       if (screen === 'TITLE') { handleTitleActivate(); return; }
       ensureAudio();
       if (screen === 'SELECT') { startMatch(selected); return; }
-      if (screen === 'VICTORY') { if (victoryTicks > 35) { screen = 'TITLE'; syncBgm(true); playSfx('ui'); } return; }
+      if (screen === 'WORLD_MAP') { if (mapTicks > 15) beginTourFight(selected, mapToType); return; }
+      if (screen === 'VICTORY') { if (victoryTicks > 35) advanceAfterVictory(); return; }
       queued[act] = true;
     });
   });
@@ -2261,12 +2352,15 @@
     const btnSuper = document.getElementById('btnSuper');
     if (btnSuper) btnSuper.style.opacity = (screen === 'FIGHT' && (player.superMeter >= MAX_SUPER || roundPhase === 'FINISH_HIM')) ? '1' : '0.45';
 
+    if (screen === 'WORLD_MAP') {
+      mapTicks++;
+      if (mapTicks >= 165) beginTourFight(selected, mapToType);
+      return;
+    }
+
     if (screen === 'VICTORY') {
       victoryTicks++;
-      if (victoryTicks >= 600) {
-        screen = 'TITLE';
-        syncBgm(true);
-      }
+      if (victoryTicks >= 600) advanceAfterVictory();
       return;
     }
 
@@ -2403,7 +2497,8 @@
           screen = 'VICTORY';
           syncBgm(false);
           playSfx('bell');
-          playVoice(matchWinnerType === 'SEARS' ? 'sears_wins' : matchWinnerType === 'LINCOLN' ? 'lincoln_wins' : matchWinnerType === 'ARCH' ? 'arch_wins' : 'liberty_wins');
+          const winVoices = { SEARS: 'sears_wins', LIBERTY: 'liberty_wins', LINCOLN: 'lincoln_wins', ARCH: 'arch_wins', EIFFEL: 'eiffel_wins', BIG_BEN: 'big_ben_wins', TAJ_MAHAL: 'taj_mahal_wins', PYRAMIDS: 'pyramids_wins' };
+          playVoice(winVoices[matchWinnerType] || 'liberty_wins');
         } else {
           roundNum++; startRound();
         }
@@ -2716,26 +2811,34 @@
     const span = R - L;
     const isFatalityDark = (roundPhase === 'FINISH_HIM' || roundPhase === 'FATALITY');
     const sunX = camCenterX * 0.96 + (W * 0.5 - camCenterX * 0.96) * 0.04 + sx / 3;
+    const STAGE_THEMES = {
+      SEARS:     { sky: ['#0C142E','#1D2E5A','#3B5688','#C8683C','#E89E44'], sun: '#FFD066', cloud: '#4A5C88', sil: '#16203A', water: '#163B4E', waterHi: '#3C9E8C', shore: '#465264' },
+      LIBERTY:   { sky: ['#14112E','#33184A','#8C2A4B','#D95B38','#F2A93B'], sun: '#FFD866', cloud: '#6B2854', sil: '#1F1938', water: '#182B4D', waterHi: '#426FA8', shore: '#565E70' },
+      LINCOLN:   { sky: ['#142048','#2E4478','#6478A8','#C88CA8','#F4B8C4'], sun: '#FFF0B8', cloud: '#8E88B8', sil: '#2C385E', water: '#244A74', waterHi: '#74B8E8', shore: '#C8CED8' },
+      ARCH:      { sky: ['#2E0E14','#7C2014','#C84218','#F47E20','#FFCA48'], sun: '#FFE878', cloud: '#E89048', sil: '#3C1814', water: '#1A5478', waterHi: '#4CB8E8', shore: '#5E4E42' },
+      EIFFEL:    { sky: ['#161032','#38205A','#7C3870','#C46888','#F0A898'], sun: '#FFE2B8', cloud: '#7E487A', sil: '#24183C', water: '#1E2C52', waterHi: '#627EC4', shore: '#6E6674' },
+      BIG_BEN:   { sky: ['#0E1420','#1E2B3E','#344A64','#54708C','#7C98B0'], sun: '#DCE6F0', cloud: '#4A6078', sil: '#182232', water: '#16283C', waterHi: '#4E6E8E', shore: '#505664' },
+      TAJ_MAHAL: { sky: ['#22102C','#6C284C','#B84C52','#E88850','#FFD478'], sun: '#FFF099', cloud: '#C86E68', sil: '#3A1E38', water: '#285272', waterHi: '#74C4DC', shore: '#D4B898' },
+      PYRAMIDS:  { sky: ['#240C08','#7A2610','#C85818','#F09028','#FFD258'], sun: '#FFF4A8', cloud: '#D87A38', sil: '#8C5E28', water: '#C89844', waterHi: '#E8BA66', shore: '#B88438' }
+    };
+    const stg = STAGE_THEMES[stageType] || STAGE_THEMES.LIBERTY;
     if (superFlash > 0) {
       rect(L, -200, span, H + 300, '#0A0D2A');
       for (let y = -160; y < GROUND_Y; y += 5) if (((y / 5 + tick) & 1) === 0) rect(L, y, span, 2, '#1B3A8A');
     } else if (isFatalityDark) {
-      // Dramatic dark blood-crimson Mortal Kombat Fatality sky!
       rect(L, -200, span, 234, '#09040F');
       rect(L, 34, span, 34, '#180716');
       rect(L, 68, span, 30, '#360A18');
       rect(L, 98, span, 24, '#59101A');
       rect(L, 122, span, 22, '#781A18');
     } else {
-      rect(L, -200, span, 234, '#14112E');
-      rect(L, 34, span, 34, '#33184A');
-      rect(L, 68, span, 30, '#8C2A4B');
-      rect(L, 98, span, 24, '#D95B38');
-      rect(L, 122, span, 22, '#F2A93B');
-      // Pixel sunset disk (subtle distant horizon parallax)
-      ctx.fillStyle = '#FFD866'; ctx.beginPath(); ctx.ellipse(sunX, 128 + sy/3, 30, 20, 0, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = '#FFF4B8'; ctx.beginPath(); ctx.ellipse(sunX, 128 + sy/3, 20, 14, 0, 0, Math.PI*2); ctx.fill();
-      // Infinite drifting clouds across sky
+      rect(L, -200, span, 234, stg.sky[0]);
+      rect(L, 34, span, 34, stg.sky[1]);
+      rect(L, 68, span, 30, stg.sky[2]);
+      rect(L, 98, span, 24, stg.sky[3]);
+      rect(L, 122, span, 22, stg.sky[4]);
+      ctx.fillStyle = stg.sun; ctx.beginPath(); ctx.ellipse(sunX, 124 + sy/3, 28, 19, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#FFF8D8'; ctx.beginPath(); ctx.ellipse(sunX, 124 + sy/3, 18, 13, 0, 0, Math.PI*2); ctx.fill();
       const cloudStep = 148;
       const cloudShift = (tick * 0.14) + camCenterX * 0.80;
       const cMin = Math.floor((L - cloudShift - 60) / cloudStep);
@@ -2743,26 +2846,61 @@
       for (let ci = cMin; ci <= cMax; ci++) {
         const cx = ci * cloudStep + cloudShift;
         const row = ((ci % 3) + 3) % 3;
-        rect(cx, 36 + row * 14, 46, 6, '#6B2854');
-        rect(cx + 6, 33 + row * 14, 32, 4, '#9C3B5B');
+        rect(cx, 36 + row * 14, 46, 6, stg.cloud);
+        rect(cx + 6, 33 + row * 14, 32, 4, stg.sun);
       }
     }
 
-    // Infinite parallax distant skyline silhouettes (taller metropolitan backdrop!)
-    const heights = [36,56,28,68,44,32,52,78,48,36,60,40,30,58,44,64,36,50,32,44,56,38,48];
+    // Per-stage distant iconic silhouettes
     const skyParallax = camCenterX * 0.45 + (sx >> 1);
-    const sMin = Math.floor((L - skyParallax - 20) / 17);
-    const sMax = Math.ceil((R - skyParallax + 20) / 17);
-    for (let i = sMin; i <= sMax; i++) {
-      const bh = heights[((i % heights.length) + heights.length) % heights.length];
-      const bx = i * 17 + skyParallax, by = 148 - bh + (sy >> 1);
-      rect(bx, by, 15, bh, isFatalityDark ? '#110814' : '#1F1938');
-      rect(bx, by, 15, 1, isFatalityDark ? '#3A1424' : '#3E2959');
+    const silCol = isFatalityDark ? '#110814' : stg.sil;
+    if (stageType === 'PYRAMIDS') {
+      // Rolling desert dunes & distant Giza pyramids + Sphinx!
+      for (let i = Math.floor((L - skyParallax - 80) / 140); i <= Math.ceil((R - skyParallax + 80) / 140); i++) {
+        const px = i * 140 + skyParallax, py = 148 + (sy >> 1);
+        ctx.fillStyle = isFatalityDark ? '#1A0C10' : '#B88438';
+        ctx.beginPath(); ctx.moveTo(px - 50, py); ctx.lineTo(px, py - 62); ctx.lineTo(px + 50, py); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = isFatalityDark ? '#241218' : '#D8A652';
+        ctx.beginPath(); ctx.moveTo(px, py - 62); ctx.lineTo(px + 50, py); ctx.lineTo(px + 12, py); ctx.closePath(); ctx.fill();
+        // Palm tree
+        rect(px + 66, py - 24, 3, 24, '#5A3A18');
+        rect(px + 58, py - 28, 18, 5, '#2E6E28');
+      }
+    } else if (stageType === 'TAJ_MAHAL') {
+      for (let i = Math.floor((L - skyParallax - 60) / 120); i <= Math.ceil((R - skyParallax + 60) / 120); i++) {
+        const tx = i * 120 + skyParallax, ty = 148 + (sy >> 1);
+        rect(tx - 24, ty - 28, 48, 28, silCol);
+        ctx.fillStyle = silCol; ctx.beginPath(); ctx.arc(tx, ty - 30, 16, Math.PI, 0); ctx.fill();
+        rect(tx - 34, ty - 42, 6, 42, silCol); rect(tx + 28, ty - 42, 6, 42, silCol);
+      }
+    } else {
+      const heights = [36,56,28,68,44,32,52,78,48,36,60,40,30,58,44,64,36,50,32,44,56,38,48];
+      const sMin = Math.floor((L - skyParallax - 20) / 17);
+      const sMax = Math.ceil((R - skyParallax + 20) / 17);
+      for (let i = sMin; i <= sMax; i++) {
+        const bh = heights[((i % heights.length) + heights.length) % heights.length];
+        const bx = i * 17 + skyParallax, by = 148 - bh + (sy >> 1);
+        rect(bx, by, 15, bh, silCol);
+        rect(bx, by, 15, 1, isFatalityDark ? '#3A1424' : stg.cloud);
+        if (stageType === 'LINCOLN' && (i % 5 === 0)) {
+          // Cherry blossom tree tops!
+          rect(bx + 2, 134 + (sy >> 1), 12, 10, '#F4A8C8');
+          rect(bx + 4, 131 + (sy >> 1), 8, 5, '#FFD0E4');
+        } else if (stageType === 'BIG_BEN' && (i % 7 === 0)) {
+          // London Eye silhouette wheel!
+          ctx.strokeStyle = silCol; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(bx + 8, 108 + (sy >> 1), 22, 0, Math.PI * 2); ctx.stroke();
+        } else if (stageType === 'EIFFEL' && (i % 6 === 0)) {
+          // Arc de Triomphe silhouette!
+          rect(bx - 4, 120 + (sy >> 1), 24, 28, silCol);
+          rect(bx + 4, 130 + (sy >> 1), 8, 18, stg.sky[3]);
+        }
+      }
     }
 
-    // Infinite shimmering harbor bay water
-    rect(L, 148 + (sy >> 1), span, 22, isFatalityDark ? '#0D1020' : '#182B4D');
-    rect(L, 148 + (sy >> 1), span, 3, isFatalityDark ? '#1A1E36' : '#284878');
+    // Infinite shimmering river/harbor/desert band
+    rect(L, 148 + (sy >> 1), span, 22, isFatalityDark ? '#0D1020' : stg.water);
+    rect(L, 148 + (sy >> 1), span, 3, isFatalityDark ? '#1A1E36' : stg.waterHi);
     const wStep = 29;
     const wMin = Math.floor((L - 40) / wStep);
     const wMax = Math.ceil((R + 40) / wStep);
@@ -2771,14 +2909,14 @@
       const wx = i * wStep + ((drift % wStep) + wStep) % wStep;
       const row = ((i % 5) + 5) % 5;
       const inSun = Math.abs(wx - sunX) < 46 && !isFatalityDark;
-      rect(wx, 152 + row * 3 + (sy >> 1), 13, 1, inSun ? '#FFCC55' : (isFatalityDark ? '#3B2848' : '#426FA8'));
+      rect(wx, 152 + row * 3 + (sy >> 1), 13, 1, inSun ? '#FFCC55' : (isFatalityDark ? '#3B2848' : stg.waterHi));
     }
 
-    // Infinite seawall & sidewalk promenade (drawn BEFORE skyscrapers so buildings stand cleanly ON the sidewalk!)
-    rect(L, 168 + sy, span, 4, isFatalityDark ? '#323442' : '#565E70');
-    rect(L, 168 + sy, span, 1, isFatalityDark ? '#545668' : '#8A94A8');
-    rect(L, 172 + sy, span, 9, '#3E4454');
-    rect(L, 179 + sy, span, 2, '#5A6275');
+    // Infinite seawall & sidewalk promenade
+    rect(L, 168 + sy, span, 4, isFatalityDark ? '#323442' : stg.shore);
+    rect(L, 168 + sy, span, 1, isFatalityDark ? '#545668' : '#A8B2C4');
+    rect(L, 172 + sy, span, 9, stageType === 'PYRAMIDS' ? '#9C7030' : '#3E4454');
+    rect(L, 179 + sy, span, 2, stageType === 'PYRAMIDS' ? '#C49448' : '#5A6275');
 
     // Infinite Towering Destructible City Skyscrapers (3x taller, rock-solid non-flickering windows!)
     const palettes = [
@@ -2794,6 +2932,20 @@
       const jit = b.shake > 0 ? ((Math.floor(b.shake) & 1) ? 1 : -1) : 0;
       const bx = (b.x + sx + jit) | 0;
       const baseY = (178 + sy) | 0; // stands squarely ON the sidewalk with zero sunken clipping!
+      if (stageType === 'PYRAMIDS') {
+        if ((idx & 1) === 0) {
+          rect(bx + 6, baseY - 34, 8, 34, '#C89642'); rect(bx + 4, baseY - 38, 12, 4, '#E8BA66');
+          rect(bx + 4, baseY - 4, 12, 4, '#9E6E28');
+        } else {
+          rect(bx + 12, baseY - 28, 3, 28, '#5A3A18'); rect(bx + 4, baseY - 32, 19, 5, '#2E6E28');
+        }
+        continue;
+      }
+      if (stageType === 'TAJ_MAHAL') {
+        rect(bx, baseY - 24, b.w - 4, 24, '#A84838'); rect(bx + 4, baseY - 18, b.w - 12, 18, '#68241C');
+        rect(bx + b.w - 6, baseY - 44, 5, 44, '#1D4D2E'); rect(bx + b.w - 5, baseY - 50, 3, 6, '#2E6E3E');
+        continue;
+      }
       if (b.hp <= 0) {
         rect(bx - 1, baseY - 5, b.w + 2, 6, '#26222B');
         rect(bx + 2, baseY - 9, b.w - 4, 5, '#3E3845');
@@ -3340,6 +3492,147 @@
     ctx.restore();
   }
 
+  function drawEiffel(f, ax, ay, right, flash, s = 2) {
+    const dark = flash ? '#FFFFFF' : '#4E3C2E', mid = flash ? '#FFFFFF' : '#7E644C', light = flash ? '#FFFFFF' : '#B89674', hi = '#FFE898', out = '#0A0B12';
+    if (f.state === 'KNOCKDOWN' || f.state === 'DEFEAT') {
+      mRectS(ax, ay, -28, -11, 56, 11, right, out, s); mRectS(ax, ay, -27, -10, 54, 9, right, mid, s);
+      mRectS(ax, ay, -18, -9, 36, 3, right, light, s); return;
+    }
+    const isWalk = (f.state === 'WALK_FWD' || f.state === 'WALK_BACK');
+    const wp = isWalk ? (((tick / 5) | 0) & 3) : 0;
+    const bob = f.state === 'IDLE' ? (((tick / 10) | 0) & 1 ? -1 : 0) : isWalk ? ((wp & 1) ? -1 : 0) : 0;
+    const drop = isCrouching(f) ? 10 : 0;
+    const ox = ax + (right ? (f.state === 'HITSTUN' ? -4 : 0) : (f.state === 'HITSTUN' ? 4 : 0)) * s, oy = ay + (bob + drop) * s;
+    const ext = isAttacking(f) ? strikeCurve(f.stateTicks, f.moveDur) : 0;
+    const stepL = wp === 1 ? -4 : wp === 3 ? 3 : 0, stepR = wp === 1 ? 4 : wp === 3 ? -3 : 0;
+    const kick = (f.state === 'KICK' || f.state === 'JUMP_KICK' || f.state === 'SWEEP') ? Math.round(6 + ext * 18) : 0;
+    // Flared wrought-iron legs & arch
+    oBoxS(ox, oy, -15 + stepL, -16, 7, 16, right, dark, s); mRectS(ox, oy, -13 + stepL, -15, 3, 14, right, light, s);
+    oBoxS(ox, oy, 8 + stepR + kick, -16, 7, 16, right, mid, s); mRectS(ox, oy, 10 + stepR + kick, -15, 3, 14, right, light, s);
+    oBoxS(ox, oy, -14, -20, 28, 5, right, light, s); // 1st observation deck
+    // Mid tapered iron lattice & 2nd deck
+    oBoxS(ox, oy, -10, -38, 20, 18, right, mid, s);
+    mRectS(ox, oy, -6, -36, 12, 14, right, dark, s);
+    oBoxS(ox, oy, -11, -41, 22, 4, right, light, s); // 2nd deck
+    // Upper lattice spire & needle
+    oBoxS(ox, oy, -5, -58, 10, 17, right, light, s);
+    oBoxS(ox, oy, -2, -68, 4, 10, right, mid, s);
+    mRectS(ox, oy, -1, -72, 2, 4, right, hi, s); // beacon light!
+    // Twinkling Paris lights
+    if ((tick >> 3) & 1) { mRectS(ox, oy, -3, -34, 2, 2, right, hi, s); mRectS(ox, oy, 2, -48, 2, 2, right, hi, s); }
+    // Punching girder
+    if (f.state === 'PUNCH' || f.state === 'CROUCH_PUNCH' || f.state === 'JUMP_PUNCH') {
+      const reach = Math.round(12 + ext * 22);
+      oBoxS(ox, oy, 8, -34, reach, 5, right, light, s);
+      oBoxS(ox, oy, 8 + reach - 2, -36, 6, 8, right, hi, s);
+    }
+    // Fierce French eyes
+    mRectS(ox, oy, -4, -50, 3, 3, right, out, s); mRectS(ox, oy, 2, -50, 3, 3, right, out, s);
+    mRectS(ox, oy, -3, -49, 1, 1, right, hi, s); mRectS(ox, oy, 3, -49, 1, 1, right, hi, s);
+  }
+
+  function drawBigBen(f, ax, ay, right, flash, s = 2) {
+    const dark = flash ? '#FFFFFF' : '#8C7A54', mid = flash ? '#FFFFFF' : '#C6B084', light = flash ? '#FFFFFF' : '#EADBB8', spire = flash ? '#FFFFFF' : '#3C4A5E', out = '#0A0B12';
+    if (f.state === 'KNOCKDOWN' || f.state === 'DEFEAT') {
+      mRectS(ax, ay, -28, -13, 56, 13, right, out, s); mRectS(ax, ay, -27, -12, 54, 11, right, mid, s);
+      mRectS(ax, ay, 8, -10, 8, 8, right, '#FFFFFF', s); return;
+    }
+    const isWalk = (f.state === 'WALK_FWD' || f.state === 'WALK_BACK');
+    const wp = isWalk ? (((tick / 5) | 0) & 3) : 0;
+    const bob = f.state === 'IDLE' ? (((tick / 10) | 0) & 1 ? -1 : 0) : isWalk ? ((wp & 1) ? -1 : 0) : 0;
+    const drop = isCrouching(f) ? 10 : 0;
+    const ox = ax, oy = ay + (bob + drop) * s;
+    const ext = isAttacking(f) ? strikeCurve(f.stateTicks, f.moveDur) : 0;
+    const lx = wp === 1 ? -10 : wp === 3 ? -5 : -8, rx = wp === 1 ? 5 : wp === 3 ? 0 : 2;
+    oBoxS(ox, ay, lx, -12, 7, 12, right, dark, s);
+    if (f.state === 'KICK' || f.state === 'JUMP_KICK' || f.state === 'SWEEP') {
+      const kLen = Math.round(14 + ext * 24);
+      oBoxS(ox, oy, 2, f.state === 'SWEEP' ? -7 : -22, kLen, 7, right, light, s);
+    } else oBoxS(ox, ay, rx, -12, 7, 12, right, mid, s);
+    if (f.state === 'PUNCH' || f.state === 'CROUCH_PUNCH' || f.state === 'JUMP_PUNCH') {
+      const reach = Math.round(12 + ext * 22);
+      oBoxS(ox, oy, 9, -34, reach, 6, right, light, s);
+      oBoxS(ox, oy, 9 + reach - 2, -36, 7, 9, right, '#FFFFFF', s);
+    }
+    // Gothic limestone tower shaft
+    oBoxS(ox, oy, -11, -50, 22, 38, right, light, s);
+    mRectS(ox, oy, -10, -49, 6, 36, right, mid, s);
+    mRectS(ox, oy, -7, -46, 2, 30, right, dark, s); mRectS(ox, oy, 5, -46, 2, 30, right, dark, s);
+    // Glowing Clockface!
+    oBoxS(ox, oy, -9, -52, 18, 16, right, '#FFFFFF', s);
+    mRectS(ox, oy, -1, -45, 2, 6, right, out, s);
+    mRectS(ox, oy, -1, -45, 5, 2, right, out, s);
+    // Pointed Gothic Spire
+    oBoxS(ox, oy, -10, -56, 20, 4, right, spire, s);
+    oBoxS(ox, oy, -6, -64, 12, 8, right, spire, s);
+    oBoxS(ox, oy, -2, -71, 4, 7, right, '#FFE066', s);
+  }
+
+  function drawTajMahal(f, ax, ay, right, flash, s = 2) {
+    const dark = flash ? '#FFFFFF' : '#B8ACA0', mid = flash ? '#FFFFFF' : '#DFD5C8', light = flash ? '#FFFFFF' : '#F8F4EC', gold = '#E8B848', out = '#0A0B12';
+    if (f.state === 'KNOCKDOWN' || f.state === 'DEFEAT') {
+      mRectS(ax, ay, -28, -12, 56, 12, right, out, s); mRectS(ax, ay, -27, -11, 54, 10, right, light, s); return;
+    }
+    const isWalk = (f.state === 'WALK_FWD' || f.state === 'WALK_BACK');
+    const wp = isWalk ? (((tick / 5) | 0) & 3) : 0;
+    const bob = f.state === 'IDLE' ? (((tick / 10) | 0) & 1 ? -1 : 0) : isWalk ? ((wp & 1) ? -1 : 0) : 0;
+    const drop = isCrouching(f) ? 10 : 0;
+    const ox = ax, oy = ay + (bob + drop) * s;
+    const ext = isAttacking(f) ? strikeCurve(f.stateTicks, f.moveDur) : 0;
+    oBoxS(ox, ay, -10, -10, 7, 10, right, dark, s);
+    if (f.state === 'KICK' || f.state === 'JUMP_KICK' || f.state === 'SWEEP') {
+      oBoxS(ox, oy, 2, -20, Math.round(14 + ext * 22), 7, right, light, s);
+    } else oBoxS(ox, ay, 3, -10, 7, 10, right, mid, s);
+    if (f.state === 'PUNCH' || f.state === 'CROUCH_PUNCH' || f.state === 'JUMP_PUNCH') {
+      const reach = Math.round(12 + ext * 22);
+      oBoxS(ox, oy, 12, -32, reach, 6, right, light, s);
+      oBoxS(ox, oy, 12 + reach - 2, -34, 7, 9, right, '#FFFFFF', s);
+    }
+    // Flanking minarets
+    oBoxS(ox, oy, -20, -48, 5, 38, right, mid, s); mRectS(ox, oy, -19, -52, 3, 4, right, gold, s);
+    oBoxS(ox, oy, 15, -48, 5, 38, right, light, s); mRectS(ox, oy, 16, -52, 3, 4, right, gold, s);
+    // Main white marble mausoleum + arched iwan
+    oBoxS(ox, oy, -14, -40, 28, 30, right, light, s);
+    mRectS(ox, oy, -6, -32, 12, 22, right, dark, s);
+    // Onion dome & golden finial
+    ctx.fillStyle = out; ctx.beginPath(); ctx.arc(ox, oy - 42 * s, 11 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = light; ctx.beginPath(); ctx.arc(ox, oy - 42 * s, 9.5 * s, 0, Math.PI * 2); ctx.fill();
+    mRectS(ox, oy, -1, -58, 2, 7, right, gold, s);
+    // Fierce eyes in upper arch
+    mRectS(ox, oy, -4, -30, 2, 2, right, '#FFFFFF', s); mRectS(ox, oy, 2, -30, 2, 2, right, '#FFFFFF', s);
+  }
+
+  function drawPyramids(f, ax, ay, right, flash, s = 2) {
+    const dark = flash ? '#FFFFFF' : '#9E6E28', mid = flash ? '#FFFFFF' : '#D49E44', light = flash ? '#FFFFFF' : '#F2C668', gold = '#FFEE78', out = '#0A0B12';
+    if (f.state === 'KNOCKDOWN' || f.state === 'DEFEAT') {
+      mRectS(ax, ay, -28, -12, 56, 12, right, out, s); mRectS(ax, ay, -27, -11, 54, 10, right, mid, s); return;
+    }
+    const isWalk = (f.state === 'WALK_FWD' || f.state === 'WALK_BACK');
+    const wp = isWalk ? (((tick / 5) | 0) & 3) : 0;
+    const bob = f.state === 'IDLE' ? (((tick / 10) | 0) & 1 ? -1 : 0) : isWalk ? ((wp & 1) ? -1 : 0) : 0;
+    const drop = isCrouching(f) ? 10 : 0;
+    const ox = ax, oy = ay + (bob + drop) * s;
+    const ext = isAttacking(f) ? strikeCurve(f.stateTicks, f.moveDur) : 0;
+    oBoxS(ox, ay, -12, -10, 8, 10, right, dark, s);
+    if (f.state === 'KICK' || f.state === 'JUMP_KICK' || f.state === 'SWEEP') {
+      oBoxS(ox, oy, 2, -18, Math.round(14 + ext * 22), 7, right, light, s);
+    } else oBoxS(ox, ay, 4, -10, 8, 10, right, mid, s);
+    if (f.state === 'PUNCH' || f.state === 'CROUCH_PUNCH' || f.state === 'JUMP_PUNCH') {
+      const reach = Math.round(12 + ext * 22);
+      oBoxS(ox, oy, 10, -28, reach, 6, right, light, s);
+      oBoxS(ox, oy, 10 + reach - 2, -30, 7, 9, right, gold, s);
+    }
+    // Stepped sandstone pyramid body + golden capstone!
+    for (let t = 0; t < 7; t++) {
+      const w = 44 - t * 6;
+      const yy = -10 - t * 7;
+      oBoxS(ox, oy, -w / 2, yy - 7, w, 7, right, t === 6 ? gold : (t & 1) ? mid : light, s);
+    }
+    // Glowing Pharaoh eyes
+    mRectS(ox, oy, -6, -40, 4, 3, right, out, s); mRectS(ox, oy, 2, -40, 4, 3, right, out, s);
+    mRectS(ox, oy, -5, -39, 2, 1, right, '#66F0FF', s); mRectS(ox, oy, 3, -39, 2, 1, right, '#66F0FF', s);
+  }
+
   function drawFighter(f, sx, sy, scale = 2) {
     const invulnBlink = f.invulnTicks > 0 && ((f.invulnTicks >> 1) & 1) && f.state !== 'SPECIAL_UPPER';
     // Classic MK dizzy wobble during FINISH HIM!
@@ -3367,6 +3660,10 @@
     if (f.type === 'SEARS') drawSears(f, ax, ay, right, flash, scale);
     else if (f.type === 'LINCOLN') drawLincoln(f, ax, ay, right, flash, scale);
     else if (f.type === 'ARCH') drawArch(f, ax, ay, right, flash, scale);
+    else if (f.type === 'EIFFEL') drawEiffel(f, ax, ay, right, flash, scale);
+    else if (f.type === 'BIG_BEN') drawBigBen(f, ax, ay, right, flash, scale);
+    else if (f.type === 'TAJ_MAHAL') drawTajMahal(f, ax, ay, right, flash, scale);
+    else if (f.type === 'PYRAMIDS') drawPyramids(f, ax, ay, right, flash, scale);
     else drawLiberty(f, ax, ay, right, flash, scale);
 
     // Circling dizzy stars during FINISH HIM!
@@ -4413,27 +4710,96 @@
       rect(0, 0, W, H, '#100E24');
       for (let y = 0; y < H; y += 8) rect(0, y, W, 1, '#1C193D');
       for (let x = 0; x < W; x += 8) rect(x, 0, 1, H, '#1C193D');
-      pxText('SELECT YOUR MONUMENT', W/2, 20, '#FFDD44', 14, 'center');
-      pxText('SEARS - LIBERTY - LINCOLN - ARCH', W/2, 33, '#88F0FF', 7, 'center');
+      pxText('SELECT YOUR MONUMENT', W/2, 16, '#FFDD44', 13, 'center');
+      pxText('WORLD TOUR: 8 MONUMENTS', W/2, 26, '#88F0FF', 7, 'center');
 
-      [['SEARS', 10], ['LIBERTY', 102], ['LINCOLN', 194], ['ARCH', 286]].forEach(([id, cx]) => {
+      ROSTER.forEach((id, idx) => {
+        const col = idx % 4, row = Math.floor(idx / 4);
+        const cx = 10 + col * 92, cy = 32 + row * 76;
         const sel = selected === id;
-        rect(cx, 44, 88, 128, sel ? '#1E2448' : '#14162B');
+        rect(cx, cy, 88, 72, sel ? '#1E2448' : '#14162B');
         ctx.strokeStyle = sel ? (((tick >> 2) & 1) ? '#FFEE55' : MONUMENTS[id].accent) : '#424B6B';
         ctx.lineWidth = sel ? 2 : 1;
-        ctx.strokeRect(cx + 0.5, 44.5, 87, 127);
+        ctx.strokeRect(cx + 0.5, cy + 0.5, 87, 71);
         const f = makeFighter(1, id, true, cx + 44, id !== 'LIBERTY');
-        f.y = GROUND_Y - 134;
-        drawFighter(f, 0, 0, 1.05);
-        pxText(sel ? 'P1' : 'CPU', cx + 5, 55, sel ? '#FFEE55' : '#FF6666', 7, 'left');
-        pxText(MONUMENTS[id].short, cx + 44, 148, '#FFFFFF', 8, 'center');
-        pxText(MONUMENTS[id].origin, cx + 44, 158, MONUMENTS[id].accent, 5, 'center');
-        pxText('SP: ' + MONUMENTS[id].special, cx + 44, 167, '#B8C4DC', 5, 'center');
+        f.y = GROUND_Y - (cy + 50);
+        drawFighter(f, 0, 0, 0.58);
+        pxText(sel ? 'P1' : 'CPU', cx + 4, cy + 10, sel ? '#FFEE55' : '#FF6666', 6, 'left');
+        pxText(MONUMENTS[id].short, cx + 44, cy + 59, '#FFFFFF', 7, 'center');
+        pxText(MONUMENTS[id].origin, cx + 44, cy + 67, MONUMENTS[id].accent, 5, 'center');
       });
 
-      rect(60, 184, 264, 20, '#1E2244');
-      ctx.strokeStyle = '#FFDD44'; ctx.lineWidth = 1; ctx.strokeRect(60.5, 184.5, 263, 19);
-      pxText('CLICK CARD TO PICK - CLICK AGAIN TO FIGHT!', W/2, 197, '#FFFFFF', 8, 'center');
+      rect(52, 188, 280, 18, '#1E2244');
+      ctx.strokeStyle = '#FFDD44'; ctx.lineWidth = 1; ctx.strokeRect(52.5, 188.5, 279, 17);
+      pxText('PICK YOUR MONUMENT TO START WORLD TOUR!', W/2, 200, '#FFFFFF', 7, 'center');
+      return;
+    }
+
+    if (screen === 'WORLD_MAP') {
+      rect(0, 0, W, H, '#081834');
+      // Ocean latitude/longitude grid
+      for (let y = 26; y < 190; y += 16) rect(0, y, W, 1, '#102A54');
+      for (let x = 0; x < W; x += 24) rect(x, 26, 1, 164, '#102A54');
+      // Stylized 16-bit Pixel Continents!
+      const land = '#2E6E46', landHi = '#489860', desert = '#C89844';
+      // North America
+      rect(44, 48, 86, 48, land); rect(58, 96, 44, 22, land); rect(48, 52, 74, 8, landHi);
+      // South America
+      rect(104, 122, 34, 44, land); rect(110, 166, 16, 18, land);
+      // Europe (UK + Mainland)
+      rect(176, 56, 14, 18, landHi); // UK
+      rect(182, 62, 54, 30, land);
+      // Africa (with Sahara gold band!)
+      rect(178, 94, 58, 24, desert); rect(186, 118, 44, 44, land); rect(196, 162, 20, 14, land);
+      // Asia
+      rect(236, 48, 108, 62, land); rect(258, 110, 42, 22, landHi); rect(316, 78, 18, 24, land);
+      // Australia
+      rect(298, 142, 42, 28, desert);
+
+      // Header Banner
+      rect(0, 0, W, 26, '#0C0F24');
+      rect(0, 25, W, 1, '#FFDD44');
+      pxText('WORLD TOUR  -  MATCH ' + (tourIndex + 1) + ' OF ' + tourQueue.length, W / 2, 16, '#FFDD44', 11, 'center');
+
+      // Dashed flight path from mapFromType to mapToType
+      const fromM = MONUMENTS[mapFromType], toM = MONUMENTS[mapToType];
+      ctx.save();
+      ctx.strokeStyle = '#FFEE55'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(fromM.mapX, fromM.mapY); ctx.lineTo(toM.mapX, toM.mapY); ctx.stroke();
+      ctx.restore();
+
+      // Monument pins on the World Map
+      ROSTER.forEach(id => {
+        const m = MONUMENTS[id];
+        const isDef = tourDefeated.includes(id);
+        const isNext = (id === mapToType);
+        const isSelf = (id === selected);
+        const col = isNext ? (((tick >> 2) & 1) ? '#FF3333' : '#FFEE55') : isDef ? '#68748C' : isSelf ? '#5CE1E6' : '#FFFFFF';
+        rect(m.mapX - 4, m.mapY - 4, 8, 8, '#0A0B12');
+        rect(m.mapX - 3, m.mapY - 3, 6, 6, col);
+        if (isDef) {
+          ctx.strokeStyle = '#FF3333'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(m.mapX - 5, m.mapY - 5); ctx.lineTo(m.mapX + 5, m.mapY + 5);
+          ctx.moveTo(m.mapX + 5, m.mapY - 5); ctx.lineTo(m.mapX - 5, m.mapY + 5);
+          ctx.stroke();
+        }
+        pxText(m.short, m.mapX, m.mapY + 12, isNext ? '#FFEE55' : '#DCE8FF', 5, 'center');
+      });
+
+      // Player's chosen monument moving across the world map!
+      const prog = Math.min(1, mapTicks / 105);
+      const curX = fromM.mapX + (toM.mapX - fromM.mapX) * prog;
+      const curY = fromM.mapY + (toM.mapY - fromM.mapY) * prog - Math.sin(prog * Math.PI) * 18;
+      const travelF = makeFighter(1, selected, true, curX, toM.mapX >= fromM.mapX);
+      travelF.y = GROUND_Y - curY;
+      drawFighter(travelF, 0, 0, 0.52);
+
+      // Footer Matchup Banner
+      rect(0, 186, W, 30, '#0C0F24');
+      rect(0, 186, W, 1, '#5CE1E6');
+      pxText('NEXT: ' + MONUMENTS[selected].short + ' VS ' + toM.name + ' (' + toM.origin + ')', W / 2, 199, '#FFFFFF', 7, 'center');
+      pxText('TAP OR PRESS ANY KEY TO FIGHT!', W / 2, 210, '#88F0FF', 6, 'center');
       return;
     }
 
@@ -4695,6 +5061,20 @@
           rect(x + 62, y + 14 - sm, 7, 5, 'rgba(150,155,168,0.65)');
         }
         ctx.restore();
+      } else if (type === 'EIFFEL' || type === 'BIG_BEN' || type === 'TAJ_MAHAL' || type === 'PYRAMIDS') {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x, y, size, size); ctx.clip();
+        const f = makeFighter(2, type, false, x + size / 2, true);
+        f.y = GROUND_Y - (y + size - 6);
+        if (hurt) f.state = 'HITSTUN';
+        drawFighter(f, 0, 0, 1.15);
+        if (hurt) {
+          rect(x + 28, y + 26, 14, 6, '#9E2424');
+          rect(x + 52, y + 34, 12, 5, '#0A0B12');
+          const sm = (tick >> 2) % 8;
+          rect(x + 56, y + 16 - sm, 7, 5, 'rgba(150,155,168,0.65)');
+        }
+        ctx.restore();
       } else {
         // STATUE OF LIBERTY Portrait (Intact Winner vs Beat-Up SF2 Hurt Loser Face!)
         if (!hurt) {
@@ -4748,9 +5128,9 @@
       // Classic Street Fighter II diagonal navy speed-stripes backdrop
       for (let y = 0; y < H; y += 6) rect(0, y, W, 2, '#0F1733');
 
+      const isWorldChamp = (matchWinnerType === selected && tourQueue.length > 0 && tourIndex + 1 >= tourQueue.length);
       const winName = MONUMENTS[matchWinnerType].name;
-      const loseName = MONUMENTS[matchLoserType].name;
-      pxText(winName + ' WINS!', W / 2, 22, ((tick >> 3) & 1) ? '#FFEE55' : '#FFFFFF', 15, 'center');
+      pxText(isWorldChamp ? winName + ' - WORLD CHAMP!' : winName + ' WINS!', W / 2, 22, ((tick >> 3) & 1) ? '#FFEE55' : '#FFFFFF', isWorldChamp ? 13 : 15, 'center');
 
       // Left: Gleaming Winner Portrait | Right: Hurt Beat-Up Loser Face Portrait!
       drawVictoryPortrait(matchWinnerType, false, 46, 34, 92);
@@ -4762,25 +5142,23 @@
       // Classic Street Fighter II Win Quote Box
       rect(22, 148, W - 44, 42, '#0C1226');
       ctx.strokeStyle = '#FFD844'; ctx.lineWidth = 1; ctx.strokeRect(22.5, 148.5, W - 45, 41);
-      const quote1 = matchWinnerType === 'SEARS'
-        ? '"YOU MUST DEFEAT MY CRAFTSMAN'
-        : matchWinnerType === 'LINCOLN'
-        ? '"FOUR SCORE AND SEVEN YEARS AGO,'
-        : matchWinnerType === 'ARCH'
-        ? '"630 FEET OF STAINLESS STEEL,'
-        : '"GIVE ME YOUR TIRED, YOUR POOR...';
-      const quote2 = matchWinnerType === 'SEARS'
-        ? 'WARRANTY TO STAND A CHANCE!"'
-        : matchWinnerType === 'LINCOLN'
-        ? 'I CHOSE TO THROW THESE HANDS!"'
-        : matchWinnerType === 'ARCH'
-        ? 'AND ZERO CHILL IN ST. LOUIS!"'
-        : 'AND YOUR BROKEN ANTENNAS!"';
+      const QUOTES = {
+        SEARS:     ['"YOU MUST DEFEAT MY CRAFTSMAN', 'WARRANTY TO STAND A CHANCE!"'],
+        LIBERTY:   ['"GIVE ME YOUR TIRED, YOUR POOR...', 'AND YOUR BROKEN ANTENNAS!"'],
+        LINCOLN:   ['"FOUR SCORE AND SEVEN YEARS AGO,', 'I CHOSE TO THROW THESE HANDS!"'],
+        ARCH:      ['"630 FEET OF STAINLESS STEEL,', 'AND ZERO CHILL IN ST. LOUIS!"'],
+        EIFFEL:    ['"VIVE LA FRANCE! MY IRON LATTICE', 'NEVER BENDS TO ANYONE!"'],
+        BIG_BEN:   ['"THE CLOCK JUST STRUCK TWELVE...', 'AND YOUR TIME IS UP!"'],
+        TAJ_MAHAL: ['"CARVED IN IVORY MARBLE,', 'TIMELESS AND UNDEFEATED!"'],
+        PYRAMIDS:  ['"4,500 YEARS STANDING TALL...', 'BOW BEFORE THE PHARAOH!"']
+      };
+      const [quote1, quote2] = QUOTES[matchWinnerType] || QUOTES.LIBERTY;
       pxText(quote1, W / 2, 165, '#FFFFFF', 9, 'center');
       pxText(quote2, W / 2, 179, '#FFEE55', 9, 'center');
 
+      const hasMore = (matchWinnerType === selected && tourQueue.length > 0 && tourIndex + 1 < tourQueue.length);
       if (victoryTicks > 45 && ((tick >> 4) & 1) === 0) {
-        pxText('TAP OR PRESS ANY KEY FOR TITLE SCREEN', W / 2, 206, '#88F0FF', 8, 'center');
+        pxText(hasMore ? 'TAP OR PRESS ANY KEY FOR WORLD MAP!' : 'TAP OR PRESS ANY KEY FOR TITLE SCREEN', W / 2, 206, '#88F0FF', 8, 'center');
       }
     }
 
