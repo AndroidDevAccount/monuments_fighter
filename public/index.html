@@ -2907,138 +2907,198 @@
   }
 
   function drawLincoln(f, ax, ay, right, flash, s = 2) {
-    // All-white carved marble Lincoln Memorial palette
-    const dark  = flash ? '#FFFFFF' : '#9AA2B2';
-    const mid   = flash ? '#FFFFFF' : '#D4DBE8';
-    const light = flash ? '#FFFFFF' : '#F2F5FB';
+    // All-white carved marble palette inspired by Lincoln Memorial & pixel sprite references
+    const deep  = flash ? '#FFFFFF' : '#7C8496';
+    const dark  = flash ? '#FFFFFF' : '#A4ACBC';
+    const mid   = flash ? '#FFFFFF' : '#D2D8E4';
+    const light = flash ? '#FFFFFF' : '#EFF2F8';
     const hi    = '#FFFFFF';
     const out   = '#121520';
 
     if (f.state === 'KNOCKDOWN' || f.state === 'DEFEAT') {
-      mRectS(ax, ay, -26, -13, 52, 13, right, out, s);
-      mRectS(ax, ay, -25, -12, 50, 11, right, mid, s);
-      mRectS(ax, ay, -24, -12, 34, 4, right, light, s);
-      mRectS(ax, ay, 18, -11, 10, 9, right, hi, s);
-      mRectS(ax, ay, 24, -10, 3, 2, right, out, s);
+      mRectS(ax, ay, -26, -12, 52, 12, right, out, s);
+      mRectS(ax, ay, -25, -11, 50, 10, right, mid, s);
+      mRectS(ax, ay, -24, -11, 34, 4, right, light, s);
+      mRectS(ax, ay, 16, -11, 10, 9, right, hi, s);
+      mRectS(ax, ay, 22, -10, 3, 2, right, out, s);
       return;
     }
 
-    // Seated on grand white marble Memorial throne during INTRO until he stands up & chair crumbles!
+    // Seated on grand white marble Memorial throne (lincolnpj.gif style!) during INTRO until chair crumbles!
     if (f.chairSeated && roundPhase === 'INTRO') {
-      // Marble pedestal & fluted throne back
-      oBoxS(ax, ay, -18, -56, 36, 46, right, mid, s);
-      mRectS(ax, ay, -16, -54, 10, 42, right, light, s);
-      mRectS(ax, ay, -18, -56, 36, 3, right, hi, s);
-      // Seated Lincoln body & beard
-      oBoxS(ax, ay, -11, -50, 22, 13, right, light, s);
-      mRectS(ax, ay, -8, -48, 16, 4, right, hi, s);
-      mRectS(ax, ay, -5, -42, 12, 5, right, dark, s); // sculpted beard
-      mRectS(ax, ay, -4, -46, 3, 2, right, out, s); mRectS(ax, ay, 3, -46, 3, 2, right, out, s);
-      // Coat torso & lap
-      oBoxS(ax, ay, -13, -37, 26, 21, right, light, s);
-      mRectS(ax, ay, -11, -35, 10, 18, right, hi, s);
-      // Seated knees & legs
-      oBoxS(ax, ay, -12, -19, 10, 19, right, mid, s);
-      oBoxS(ax, ay, 2, -19, 10, 19, right, light, s);
-      // Marble throne armrests with resting hands!
-      oBoxS(ax, ay, -19, -28, 10, 28, right, light, s);
-      oBoxS(ax, ay, 9, -28, 10, 28, right, hi, s);
-      mRectS(ax, ay, -17, -30, 7, 4, right, hi, s);
-      mRectS(ax, ay, 10, -30, 7, 4, right, hi, s);
+      // Stepped marble pedestal base
+      oBoxS(ax, ay, -26, -5, 52, 5, right, light, s);
+      oBoxS(ax, ay, -23, -12, 46, 7, right, hi, s);
+      mRectS(ax, ay, -22, -11, 44, 2, right, mid, s);
+      mRectS(ax, ay, -15, -12, 1, 7, right, dark, s); mRectS(ax, ay, 14, -12, 1, 7, right, dark, s);
+      oBoxS(ax, ay, -16, -15, 32, 3, right, light, s);
+
+      // Draped flag/mantle behind chair sides & backrest
+      oBoxS(ax, ay, -21, -38, 42, 23, right, mid, s);
+      mRectS(ax, ay, -20, -37, 4, 21, right, light, s);
+      mRectS(ax, ay, 16, -37, 4, 21, right, light, s);
+      oBoxS(ax, ay, -13, -46, 26, 31, right, dark, s); // recessed chair back
+
+      // Seated frock coat torso, vest & bow tie
+      oBoxS(ax, ay, -10, -45, 20, 17, right, light, s);
+      mRectS(ax, ay, -3, -45, 6, 13, right, hi, s);
+      mRectS(ax, ay, -3, -44, 6, 2, right, dark, s); // bow tie
+      mRectS(ax, ay, -9, -43, 5, 13, right, mid, s); // coat shading
+
+      // Seated knees, trousers & boots planted on pedestal
+      oBoxS(ax, ay, -9, -31, 8, 16, right, light, s);
+      mRectS(ax, ay, -8, -30, 3, 14, right, hi, s);
+      oBoxS(ax, ay, 1, -31, 8, 16, right, mid, s);
+      mRectS(ax, ay, 3, -30, 3, 14, right, light, s);
+      mRectS(ax, ay, -9, -17, 7, 3, right, dark, s); // left boot
+      mRectS(ax, ay, 2, -17, 7, 3, right, dark, s);  // right boot
+
+      // Left & right fluted fasces columns (armrests) + resting marble hands
+      oBoxS(ax, ay, -18, -40, 8, 25, right, light, s);
+      oBoxS(ax, ay, 10, -40, 8, 25, right, light, s);
+      mRectS(ax, ay, -16, -39, 1, 23, right, dark, s); mRectS(ax, ay, -13, -39, 1, 23, right, dark, s);
+      mRectS(ax, ay, 12, -39, 1, 23, right, dark, s);  mRectS(ax, ay, 15, -39, 1, 23, right, dark, s);
+      mRectS(ax, ay, -18, -34, 8, 1, right, deep, s);  mRectS(ax, ay, 10, -34, 8, 1, right, deep, s);
+      mRectS(ax, ay, -18, -22, 8, 1, right, deep, s);  mRectS(ax, ay, 10, -22, 8, 1, right, deep, s);
+      // Arms & hands resting atop the columns
+      oBoxS(ax, ay, -17, -43, 8, 4, right, hi, s);
+      oBoxS(ax, ay, 9, -43, 8, 4, right, hi, s);
+
+      // Sculpted wavy-haired bearded Lincoln head
+      const hy = -60;
+      oBoxS(ax, ay, -6, hy + 2, 12, 13, right, light, s);
+      mRectS(ax, ay, -7, hy, 14, 4, right, mid, s);    // wavy hair crown
+      mRectS(ax, ay, -5, hy - 1, 9, 2, right, hi, s);
+      mRectS(ax, ay, -7, hy + 3, 2, 6, right, dark, s); // sideburns
+      mRectS(ax, ay, 5, hy + 3, 2, 6, right, dark, s);
+      mRectS(ax, ay, -5, hy + 11, 10, 4, right, dark, s); // beard
+      mRectS(ax, ay, -3, hy + 12, 6, 3, right, mid, s);
+      mRectS(ax, ay, -4, hy + 5, 8, 1, right, deep, s); // brow
+      mRectS(ax, ay, -3, hy + 6, 2, 2, right, out, s);
+      mRectS(ax, ay, 1, hy + 6, 2, 2, right, out, s);
+      mRectS(ax, ay, -1, hy + 7, 2, 3, right, mid, s); // nose
       return;
     }
 
     const isWalk = (f.state === 'WALK_FWD' || f.state === 'WALK_BACK');
     const wp = isWalk ? (((tick / 5) | 0) & 3) : 0;
     const bob = f.state === 'IDLE' ? (((tick / 10) | 0) & 1 ? -1 : 0) : isWalk ? ((wp & 1) ? -1 : 0) : 0;
-    const drop = isCrouching(f) ? 10 : 0;
+    const drop = isCrouching(f) ? 11 : 0;
     const rec = f.state === 'HITSTUN' ? -4 : isBlocking(f) ? -2 : 0;
     const ox = ax + (right ? rec : -rec) * s, oy = ay + (bob + drop) * s;
     const ext = isAttacking(f) ? strikeCurve(f.stateTicks, f.moveDur) : 0;
 
-    // Marble legs
-    const legH = isCrouching(f) ? 7 : 12;
-    const lx = wp === 1 ? -11 : wp === 3 ? -5 : -9;
-    oBoxS(ox, ay, lx, -legH, 7, legH, right, dark, s);
-    mRectS(ox, ay, lx + 1, -legH + 1, 3, legH - 2, right, mid, s);
+    // 1. Tailored marble trousers & boots (oar2.jpg proportions in white marble)
+    const legH = isCrouching(f) ? 10 : 19;
+    const lx = wp === 1 ? -9 : wp === 3 ? -4 : -7;
+    oBoxS(ox, ay, lx, -legH, 6, legH, right, dark, s);
+    mRectS(ox, ay, lx + 1, -legH + 1, 2, legH - 4, right, mid, s);
+    mRectS(ox, ay, lx, -3, 7, 3, right, deep, s); // back boot
 
     if (f.state === 'KICK' || f.state === 'JUMP_KICK') {
       const kLen = Math.round(14 + ext * 26);
       const ky = f.state === 'JUMP_KICK' ? -18 : -24;
-      oBoxS(ox, oy, 3, ky, kLen, 7, right, light, s);
-      mRectS(ox, oy, 5, ky + 1, Math.max(4, kLen - 4), 2, right, hi, s);
-      oBoxS(ox, oy, 3 + kLen - 4, ky - 1, 8, 9, right, hi, s);
+      oBoxS(ox, oy, 2, ky, kLen, 6, right, light, s);
+      mRectS(ox, oy, 4, ky + 1, Math.max(4, kLen - 4), 2, right, hi, s);
+      oBoxS(ox, oy, 2 + kLen - 4, ky - 1, 7, 7, right, hi, s);
     } else if (f.state === 'SWEEP') {
       const kLen = Math.round(14 + ext * 28);
-      oBoxS(ox, ay, 2, -8, kLen, 7, right, light, s);
-      mRectS(ox, ay, 4, -7, Math.max(4, kLen - 4), 2, right, hi, s);
-      oBoxS(ox, ay, 2 + kLen - 4, -9, 8, 8, right, hi, s);
+      oBoxS(ox, ay, 2, -7, kLen, 6, right, light, s);
+      mRectS(ox, ay, 4, -6, Math.max(4, kLen - 4), 2, right, hi, s);
+      oBoxS(ox, ay, 2 + kLen - 4, -8, 7, 7, right, hi, s);
     } else {
-      const rx = wp === 1 ? 5 : wp === 3 ? 1 : 3;
-      oBoxS(ox, ay, rx, -legH, 7, legH, right, mid, s);
-      mRectS(ox, ay, rx + 2, -legH + 1, 3, legH - 2, right, light, s);
+      const rx = wp === 1 ? 4 : wp === 3 ? 0 : 2;
+      oBoxS(ox, ay, rx, -legH, 6, legH, right, mid, s);
+      mRectS(ox, ay, rx + 2, -legH + 1, 2, legH - 4, right, light, s);
+      mRectS(ox, ay, rx, -3, 7, 3, right, dark, s); // front boot
     }
 
-    // Arms behind torso (PUNCH, SPECIAL_PROJ obelisk windup/throw, SPECIAL_UPPER, SPECIAL_SUPER, VICTORY, idle)
+    // 2. Arms behind torso (PUNCH, SPECIAL_PROJ obelisk windup/throw, SPECIAL_UPPER, SPECIAL_SUPER, VICTORY, idle)
     if (f.state === 'PUNCH' || f.state === 'CROUCH_PUNCH' || f.state === 'JUMP_PUNCH') {
-      const armY = f.state === 'CROUCH_PUNCH' ? -24 : -35;
-      const reach = Math.round(12 + ext * 24);
-      oBoxS(ox, oy, 4, armY, reach, 7, right, light, s);
+      const armY = f.state === 'CROUCH_PUNCH' ? -25 : -39;
+      const reach = Math.round(13 + ext * 25);
+      oBoxS(ox, oy, 4, armY, reach, 6, right, light, s);
       mRectS(ox, oy, 6, armY + 1, Math.max(4, reach - 4), 2, right, hi, s);
-      oBoxS(ox, oy, 4 + reach - 2, armY - 2, 9, 10, right, hi, s);
+      mRectS(ox, oy, 4 + reach - 3, armY, 2, 6, right, hi, s); // shirt cuff
+      oBoxS(ox, oy, 4 + reach - 1, armY - 1, 7, 8, right, hi, s); // marble fist
     } else if (f.state === 'SPECIAL_PROJ') {
-      // Windup holding Washington Monument obelisk behind shoulder, then hurling forward!
       if (f.stateTicks < 16) {
-        oBoxS(ox, oy, -18, -42, 10, 8, right, light, s);
-        // Obelisk held cocked back at an angle!
-        oBoxS(ox, oy, -28, -54, 18, 6, right, hi, s);
-        mRectS(ox, oy, -31, -53, 4, 4, right, light, s);
+        oBoxS(ox, oy, -16, -44, 9, 7, right, light, s);
+        // Washington Monument obelisk cocked back over shoulder!
+        oBoxS(ox, oy, -28, -56, 18, 6, right, hi, s);
+        mRectS(ox, oy, -31, -55, 4, 4, right, light, s);
       } else {
-        oBoxS(ox, oy, 6, -37, 18, 7, right, light, s);
-        oBoxS(ox, oy, 20, -39, 7, 10, right, hi, s);
+        oBoxS(ox, oy, 5, -40, 18, 6, right, light, s);
+        oBoxS(ox, oy, 20, -41, 6, 8, right, hi, s);
       }
     } else if (f.state === 'SPECIAL_UPPER') {
-      oBoxS(ox, oy, 4, -64, 7, 28, right, light, s);
-      oBoxS(ox, oy, 3, -70, 9, 9, right, hi, s);
+      oBoxS(ox, oy, 4, -66, 6, 26, right, light, s);
+      oBoxS(ox, oy, 3, -72, 8, 8, right, hi, s);
     } else if (f.state === 'SPECIAL_SUPER' || f.state === 'VICTORY') {
-      oBoxS(ox, oy, -18, -56, 7, 22, right, light, s);
-      oBoxS(ox, oy, 11, -56, 7, 22, right, hi, s);
+      oBoxS(ox, oy, -15, -58, 6, 20, right, light, s);
+      oBoxS(ox, oy, 9, -58, 6, 20, right, hi, s);
     } else if (!isBlocking(f)) {
       const fb = (((tick / 10) | 0) & 1);
-      oBoxS(ox, oy, -16, -35 + fb, 6, 15, right, mid, s);
-      oBoxS(ox, oy, 9, -35 - fb, 6, 15, right, light, s);
-      mRectS(ox, oy, 10, -23 - fb, 5, 4, right, hi, s);
+      // Back arm hanging cleanly in frock-coat sleeve
+      oBoxS(ox, oy, -13, -40 + fb, 5, 17, right, mid, s);
+      mRectS(ox, oy, -12, -25 + fb, 4, 3, right, hi, s); // hand
+      // Front arm slightly bent like oar2.jpg
+      oBoxS(ox, oy, 7, -40 - fb, 5, 17, right, light, s);
+      mRectS(ox, oy, 8, -26 - fb, 4, 2, right, hi, s); // white cuff
+      mRectS(ox, oy, 8, -24 - fb, 4, 4, right, light, s); // hand
     }
 
-    // All-white marble frock coat torso
-    const topY = isCrouching(f) ? -34 : -42;
-    oBoxS(ox, oy, -12, topY, 24, isCrouching(f) ? 22 : 30, right, light, s);
-    mRectS(ox, oy, -11, topY + 1, 8, isCrouching(f) ? 20 : 28, right, mid, s);
-    mRectS(ox, oy, 4, topY + 1, 7, isCrouching(f) ? 20 : 28, right, hi, s);
-    // Coat lapels & bow tie
-    mRectS(ox, oy, -3, topY + 1, 6, 8, right, dark, s);
-    mRectS(ox, oy, -4, topY + 1, 8, 2, right, mid, s);
+    // 3. Long 19th-century frock coat & waistcoat (oar2.jpg silhouette in all-white marble)
+    const topY = isCrouching(f) ? -34 : -44;
+    const coatH = isCrouching(f) ? 18 : 28;
+    // Coat body + slightly flared coattails
+    oBoxS(ox, oy, -8, topY + 1, 16, coatH - 1, right, light, s);
+    oBoxS(ox, oy, -9, topY + 11, 18, coatH - 11, right, light, s);
+    mRectS(ox, oy, -8, topY + 2, 5, coatH - 3, right, mid, s);   // back coat shadow
+    mRectS(ox, oy, 4, topY + 2, 4, coatH - 3, right, hi, s);     // front coat highlight
+    // Open coat-tail split at bottom revealing trousers
+    if (!isCrouching(f)) {
+      mRectS(ox, oy, -2, topY + 19, 5, 9, right, deep, s);
+      mRectS(ox, oy, -1, topY + 20, 3, 8, right, dark, s);
+    }
+    // Tailored coat lapels framing V-neck waistcoat, crisp shirtfront, & bow tie
+    mRectS(ox, oy, -2, topY + 1, 7, 15, right, mid, s);          // vest
+    mRectS(ox, oy, -3, topY + 1, 2, 11, right, dark, s);         // left lapel fold
+    mRectS(ox, oy, 4, topY + 1, 2, 11, right, dark, s);          // right lapel fold
+    mRectS(ox, oy, -1, topY + 1, 5, 6, right, hi, s);            // crisp shirt V
+    mRectS(ox, oy, -1, topY + 1, 6, 2, right, deep, s);          // bow tie
+    mRectS(ox, oy, 1, topY + 8, 1, 2, right, deep, s);           // vest buttons
+    mRectS(ox, oy, 1, topY + 12, 1, 2, right, deep, s);
 
-    // Sculpted white marble Lincoln head + beard + deep-set eyes
-    const headY = topY - 15;
-    oBoxS(ox, oy, -9, headY, 18, 15, right, light, s);
-    mRectS(ox, oy, -8, headY + 1, 14, 4, right, mid, s); // sculpted hair crown
-    mRectS(ox, oy, -10, headY + 2, 3, 7, right, dark, s); // side locks
-    mRectS(ox, oy, -6, headY + 10, 13, 5, right, mid, s); // iconic chin beard!
-    mRectS(ox, oy, -4, headY + 12, 9, 3, right, dark, s);
+    // 4. Sculpted Lincoln head (neck collar, wavy hair, noble brow, nose, ear & chin beard!)
+    const headY = topY - 17;
+    mRectS(ox, oy, -3, topY - 2, 7, 3, right, mid, s);           // sculpted neck
+    oBoxS(ox, oy, -5, headY + 3, 11, 13, right, light, s);       // tall lean face
+    // Wavy swept hair crown & sideburns (sculpted silhouette, not boxy)
+    oBoxS(ox, oy, -6, headY, 12, 4, right, dark, s);
+    mRectS(ox, oy, -4, headY - 1, 8, 2, right, mid, s);
+    mRectS(ox, oy, -3, headY, 5, 1, right, hi, s);
+    mRectS(ox, oy, -6, headY + 3, 2, 7, right, deep, s);         // back hair + sideburn
+    mRectS(ox, oy, -7, headY + 7, 2, 3, right, light, s);        // sculpted ear
+    // Iconic Abe beard along jawline & tapered chin
+    mRectS(ox, oy, -4, headY + 12, 10, 4, right, deep, s);
+    mRectS(ox, oy, -2, headY + 14, 7, 3, right, dark, s);
+    mRectS(ox, oy, 2, headY + 15, 2, 2, right, mid, s);
     if ((f.state === 'HITSTUN' || f.flashTicks > 0) && !flash) {
-      mRectS(ox, oy, -4, headY + 6, 3, 2, right, out, s);
-      mRectS(ox, oy, 3, headY + 6, 3, 2, right, out, s);
-      mRectS(ox, oy, -2, headY + 10, 6, 2, right, out, s);
+      mRectS(ox, oy, 0, headY + 7, 3, 2, right, out, s);
+      mRectS(ox, oy, 3, headY + 7, 3, 2, right, out, s);
+      mRectS(ox, oy, 0, headY + 11, 4, 2, right, out, s);
     } else {
-      mRectS(ox, oy, -3, headY + 6, 2, 2, right, out, s);
-      mRectS(ox, oy, 4, headY + 6, 2, 2, right, out, s);
-      mRectS(ox, oy, -4, headY + 5, 10, 1, right, dark, s); // noble brow
+      mRectS(ox, oy, -1, headY + 5, 7, 2, right, deep, s);       // prominent brow ridge
+      mRectS(ox, oy, 0, headY + 7, 2, 2, right, out, s);         // back eye
+      mRectS(ox, oy, 4, headY + 7, 2, 2, right, out, s);         // front eye
+      mRectS(ox, oy, 3, headY + 8, 2, 3, right, mid, s);         // sculpted nose
+      mRectS(ox, oy, 1, headY + 11, 3, 1, right, deep, s);       // solemn mouth
     }
 
     if (isBlocking(f)) {
-      oBoxS(ox, oy, 7, -44, 6, 24, right, hi, s);
-      mRectS(ox, oy, 8, -42, 3, 20, right, light, s);
+      oBoxS(ox, oy, 6, -44, 5, 22, right, hi, s);
+      mRectS(ox, oy, 7, -42, 2, 18, right, light, s);
     }
   }
 
