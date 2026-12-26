@@ -538,6 +538,7 @@
   let banner = null, bannerSub = null;
   let camZoom = 1.0, camCenterX = W * 0.5;
   let searsWinActive = false, searsWinTicks = 0;
+  let finishLock = 0; // input pause when FINISH HIM/HER appears so spammed attacks can't pick a fatality
   let fallingTools = [];
   let beefRain = null;
   let fatality = null;
@@ -1890,6 +1891,7 @@
       cpu.state = 'DIZZY';
 
       const libF = player.type === 'LIBERTY';
+      if (finishLock > 0) { finishLock--; return; }
       if (pInp.punch)   { startFatality(libF ? 'RAT_SWARM' : 'DEEP_DISH'); return; }
       if (pInp.kick)    { startFatality(libF ? 'GARBAGE' : 'SKY_DECK'); return; }
       if (pInp.special) { startFatality(libF ? 'PIZZA_SLICE' : 'CTA_TRAIN'); return; }
@@ -2087,6 +2089,7 @@
       // Match-point player victory (after winning Round 2 / 2nd round) -> Mortal Kombat "FINISH HER!" / "FINISH HIM!" Fatality window!
       if (!doubleKo && cpu.hp <= 0 && player.hp > 0 && player.roundsWon >= 1) {
         roundPhase = 'FINISH_HIM';
+        finishLock = 66; queued.punch = queued.kick = queued.special = queued.super = false;
         phaseTicks = 300; // 5 seconds to pick P, K, SP, or SUP!
         slowMoTicks = 0;
         projectiles = [];
