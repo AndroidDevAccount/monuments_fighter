@@ -6,6 +6,61 @@
   <title>Monuments Fighter — 16-Bit Vertical Slice</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
+    html, body {
+      background-color: #030306;
+      color: #e8ecf8;
+      margin: 0;
+      min-height: 100%;
+    }
+    body.arcade-room {
+      background:
+        radial-gradient(ellipse 75% 55% at 50% 28%, rgba(88, 32, 138, 0.22), transparent 70%),
+        radial-gradient(ellipse 65% 45% at 50% 72%, rgba(16, 86, 130, 0.14), transparent 72%),
+        #030306;
+    }
+    .arcade-cabinet {
+      background: linear-gradient(180deg, #161822 0%, #0d0f16 55%, #12141e 100%);
+      border: 2px solid #262a3a;
+      box-shadow:
+        0 0 60px rgba(0, 0, 0, 0.95),
+        0 0 36px rgba(120, 50, 200, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .arcade-marquee {
+      background: linear-gradient(180deg, #1e1330 0%, #120c1e 50%, #1b102c 100%);
+      border-bottom: 2px solid #2e2545;
+      box-shadow:
+        inset 0 0 22px rgba(255, 175, 45, 0.16),
+        0 4px 14px rgba(0, 0, 0, 0.6);
+    }
+    .marquee-title {
+      color: #ffd866;
+      text-shadow:
+        0 0 8px rgba(255, 180, 40, 0.75),
+        0 0 18px rgba(255, 90, 30, 0.45);
+    }
+    .crt-bezel {
+      background: radial-gradient(circle at 50% 50%, #141722 0%, #08090e 100%);
+      border: 2px solid #222636;
+      box-shadow:
+        inset 0 4px 18px rgba(0, 0, 0, 0.95),
+        0 0 24px rgba(60, 140, 255, 0.09);
+    }
+    .crt-scanlines {
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(0, 0, 0, 0.16) 3px,
+        rgba(0, 0, 0, 0.16) 4px
+      );
+      box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.6);
+    }
+    .control-deck {
+      background: linear-gradient(180deg, #181b26 0%, #0e1018 100%);
+      border-top: 2px solid #2b3044;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.06);
+    }
     canvas.pixelated {
       image-rendering: pixelated;
       image-rendering: crisp-edges;
@@ -15,40 +70,54 @@
       user-select: none;
       -webkit-user-select: none;
     }
+    .cab-btn {
+      box-shadow:
+        inset 0 -4px 6px rgba(0, 0, 0, 0.55),
+        inset 0 2px 4px rgba(255, 255, 255, 0.2),
+        0 4px 10px rgba(0, 0, 0, 0.7);
+    }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-2 sm:p-3 m-0">
-  <div class="max-w-3xl mx-auto space-y-2.5">
-    <!-- Sleek Minimal Arcade Top Strip -->
-    <div class="flex items-center justify-between gap-2">
-      <h1 class="text-sm sm:text-base font-bold tracking-widest font-mono">MONUMENTS FIGHTER</h1>
-      <div class="flex items-center gap-1.5 text-xs">
-        <button id="btnSound" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] hover:opacity-90 font-mono">AUDIO: ON</button>
-        <button id="btnSelect" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] hover:opacity-90 font-mono">SELECT</button>
-      </div>
-    </div>
-
-    <!-- Main 16-Bit Pixel Arcade Screen -->
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2 shadow-sm">
-      <div class="relative w-full aspect-video bg-black rounded-lg overflow-hidden border border-[var(--border)]">
-        <canvas id="game" width="384" height="216" class="pixelated w-full h-full block cursor-pointer"></canvas>
+<body class="arcade-room antialiased p-2 sm:p-4 m-0 min-h-screen flex flex-col justify-center">
+  <div class="max-w-3xl w-full mx-auto">
+    <div class="arcade-cabinet rounded-2xl overflow-hidden">
+      <!-- Lit Arcade Cabinet Marquee -->
+      <div class="arcade-marquee px-3 py-2 sm:px-4 sm:py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+          <h1 class="marquee-title text-sm sm:text-base font-bold tracking-widest font-mono">MONUMENTS FIGHTER</h1>
+        </div>
+        <div class="flex items-center gap-1.5 text-xs">
+          <button id="btnSound" class="px-2.5 py-1 rounded border border-amber-500/40 bg-black/60 text-amber-200 hover:bg-black/80 font-mono">AUDIO: ON</button>
+          <button id="btnSelect" class="px-2.5 py-1 rounded border border-cyan-500/40 bg-black/60 text-cyan-200 hover:bg-black/80 font-mono">SELECT</button>
+        </div>
       </div>
 
-      <!-- Tactile Arcade Controls: real joystick (diagonals!) + big buttons -->
-      <div class="mt-2.5 px-1 flex items-center justify-between gap-3 select-none">
-        <div id="stick" class="arc-btn relative shrink-0 rounded-full border-2 border-[var(--border)] bg-[var(--background)]" style="width:168px;height:168px;box-shadow:inset 0 0 0 10px rgba(255,255,255,0.04)">
+      <!-- Recessed CRT Monitor Bezel -->
+      <div class="p-2.5 sm:p-3.5 bg-[#0a0b11]">
+        <div class="crt-bezel rounded-xl p-1.5 sm:p-2">
+          <div class="relative w-full aspect-video bg-black rounded-lg overflow-hidden border border-[#2a2f42]">
+            <canvas id="game" width="384" height="216" class="pixelated w-full h-full block cursor-pointer"></canvas>
+            <div class="crt-scanlines absolute inset-0 pointer-events-none"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Angled Arcade Control Deck: Joystick + Glowing Buttons -->
+      <div class="control-deck px-3 py-3 sm:px-5 sm:py-4 flex items-center justify-between gap-3 select-none">
+        <div id="stick" class="arc-btn relative shrink-0 rounded-full border-2 border-[#32384e] bg-[#07080d]" style="width:168px;height:168px;box-shadow:inset 0 6px 16px rgba(0,0,0,0.9), inset 0 0 0 10px rgba(255,255,255,0.03)">
           <div class="absolute rounded-full" style="left:50%;top:50%;width:132px;height:132px;transform:translate(-50%,-50%);border:2px dashed rgba(255,255,255,0.12)"></div>
-          <div id="knob" class="absolute rounded-full pointer-events-none" style="left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;background:radial-gradient(circle at 35% 30%,#ff6b6b,#c81818 60%,#6a0a0a);box-shadow:0 5px 8px rgba(0,0,0,.55);will-change:transform"></div>
+          <div id="knob" class="absolute rounded-full pointer-events-none" style="left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;background:radial-gradient(circle at 35% 30%,#ff7b7b,#c81818 60%,#5a0707);box-shadow:0 6px 12px rgba(0,0,0,0.75);will-change:transform"></div>
         </div>
 
         <div class="flex items-end gap-3 sm:gap-4">
           <div class="flex flex-col gap-3 sm:gap-4">
-            <button data-act="punch" class="arc-btn w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-amber-400 bg-amber-500/25 font-mono text-xl font-bold active:scale-95">P</button>
-            <button id="btnSuper" data-act="super" class="arc-btn w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-orange-400 bg-orange-500/25 font-mono text-lg font-bold opacity-50 active:scale-95">SUP</button>
+            <button data-act="punch" class="arc-btn cab-btn w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-amber-400 bg-amber-500/25 text-amber-200 font-mono text-xl font-bold active:scale-95">P</button>
+            <button id="btnSuper" data-act="super" class="arc-btn cab-btn w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-orange-400 bg-orange-500/25 text-orange-200 font-mono text-lg font-bold opacity-50 active:scale-95">SUP</button>
           </div>
           <div class="flex flex-col gap-3 sm:gap-4 pb-6">
-            <button data-act="kick" class="arc-btn w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-red-400 bg-red-500/25 font-mono text-xl font-bold active:scale-95">K</button>
-            <button data-act="special" class="arc-btn w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-cyan-400 bg-cyan-500/25 font-mono text-xl font-bold active:scale-95">SP</button>
+            <button data-act="kick" class="arc-btn cab-btn w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-red-400 bg-red-500/25 text-red-200 font-mono text-xl font-bold active:scale-95">K</button>
+            <button data-act="special" class="arc-btn cab-btn w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-cyan-400 bg-cyan-500/25 text-cyan-200 font-mono text-xl font-bold active:scale-95">SP</button>
           </div>
         </div>
       </div>
@@ -632,15 +701,20 @@
     };
   }
 
-  function makeStreetCar(x, dir) {
+  function makeStreetCar(x, dir, modeOpt) {
     const st = CAR_STYLES[Math.floor(Math.random() * CAR_STYLES.length)];
-    const frontLane = Math.random() < 0.55;
+    const r = Math.random();
+    const mode = modeOpt || (r < 0.30 ? 'PARKED' : r < 0.65 ? 'FLEE' : 'LOWER');
+    const lane = mode === 'LOWER' ? 2 : (mode === 'PARKED' ? 0 : 1);
+    const laneY = lane === 2 ? (GROUND_Y + 16) : (lane === 0 ? (GROUND_Y - 5) : (GROUND_Y + 5));
+    const speed = mode === 'PARKED' ? 0 : (mode === 'LOWER' ? (0.95 + Math.random() * 0.85) : (0.8 + Math.random() * 0.65));
     return {
       x,
       dir,
-      vx: dir * (0.85 + Math.random() * 0.95),
-      lane: frontLane ? 1 : 0,
-      laneY: frontLane ? (GROUND_Y + 6) : (GROUND_Y - 4),
+      mode,
+      vx: dir * speed,
+      lane,
+      laneY,
       style: st,
       state: 'DRIVE', // DRIVE, WRECK
       timer: 0
@@ -720,7 +794,7 @@
       spectators.push(makeSpectator(camCenterX + side * (230 + Math.random() * 190)));
     }
 
-    // 2. Update street cars (driving along infinite boulevard, exploding when walked over or blasted!)
+    // 2. Update street cars (parked static cars, cars driving away from monsters, and safe lower-level traffic)
     for (const car of streetCars) {
       if (car.state === 'WRECK') {
         car.timer -= dt;
@@ -729,11 +803,22 @@
         }
         continue;
       }
-      car.x += car.vx * dt;
-      // Explode when walked over, landed on, swept, or knocked back across by either giant monument!
-      if (canSmash) {
+      if (car.mode === 'FLEE' && canSmash) {
+        let nearF = null, nearDist = 9999;
         for (const f of fighters) {
-          if (f.y < 20 && Math.abs(f.x - car.x) < 24) {
+          const d = Math.abs(f.x - car.x);
+          if (d < nearDist) { nearDist = d; nearF = f; }
+        }
+        if (nearF && nearDist < 120) {
+          car.dir = (car.x >= nearF.x) ? 1 : -1;
+          car.vx = car.dir * 1.55;
+        }
+      }
+      car.x += car.vx * dt;
+      // Lower-level foreground lane (lane 2) drives safely past without getting hurt!
+      if (canSmash && car.lane !== 2) {
+        for (const f of fighters) {
+          if (f.y < 20 && Math.abs(f.x - car.x) < 22) {
             explodeStreetCar(car);
             break;
           }
@@ -746,10 +831,10 @@
       }
     }
     streetCars = streetCars.filter(c => (c.state !== 'WRECK' || c.timer > 0) && Math.abs(c.x - camCenterX) < 540);
-    if (streetCars.filter(c => c.state === 'DRIVE').length < 5) {
+    if (streetCars.filter(c => c.state === 'DRIVE').length < 4) {
       const side = Math.random() < 0.5 ? -1 : 1;
       const sx0 = camCenterX + side * (260 + Math.random() * 160);
-      if (!streetCars.some(c => Math.abs(c.x - sx0) < 65)) {
+      if (!streetCars.some(c => Math.abs(c.x - sx0) < 75)) {
         streetCars.push(makeStreetCar(sx0, -side));
       }
     }
@@ -771,9 +856,15 @@
       if (Math.abs(x - 120) < 28 || Math.abs(x - 264) < 28) continue;
       spectators.push(makeSpectator(x));
     }
-    // Seed colorful cars cruising down the boulevard (taxi, cop car, sedans)!
-    [-95, 25, 192, 355, 450].forEach((cx, i) => {
-      const car = makeStreetCar(cx, (i & 1) ? -1 : 1);
+    // Seed a mix of parked static cars, lower-level cruising cars, and street cars!
+    [
+      [-90, 1, 'LOWER'],
+      [28, 1, 'PARKED'],
+      [194, -1, 'FLEE'],
+      [345, -1, 'PARKED'],
+      [445, -1, 'LOWER']
+    ].forEach(([cx, dir, mode], i) => {
+      const car = makeStreetCar(cx, dir, mode);
       car.style = CAR_STYLES[i % CAR_STYLES.length];
       streetCars.push(car);
     });
@@ -2246,8 +2337,14 @@
       rect(L, 98, span, 24, '#59101A');
       rect(L, 122, span, 22, '#781A18');
     } else {
-      // Pure black night backdrop
-      rect(L, -200, span, 360, '#000000');
+      rect(L, -200, span, 234, '#14112E');
+      rect(L, 34, span, 34, '#33184A');
+      rect(L, 68, span, 30, '#8C2A4B');
+      rect(L, 98, span, 24, '#D95B38');
+      rect(L, 122, span, 22, '#F2A93B');
+      // Pixel sunset disk (subtle distant horizon parallax)
+      ctx.fillStyle = '#FFD866'; ctx.beginPath(); ctx.ellipse(sunX, 128 + sy/3, 30, 20, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#FFF4B8'; ctx.beginPath(); ctx.ellipse(sunX, 128 + sy/3, 20, 14, 0, 0, Math.PI*2); ctx.fill();
       // Infinite drifting clouds across sky
       const cloudStep = 148;
       const cloudShift = (tick * 0.14) + camCenterX * 0.80;
@@ -2256,7 +2353,8 @@
       for (let ci = cMin; ci <= cMax; ci++) {
         const cx = ci * cloudStep + cloudShift;
         const row = ((ci % 3) + 3) % 3;
-        // (clouds removed for black backdrop)
+        rect(cx, 36 + row * 14, 46, 6, '#6B2854');
+        rect(cx + 6, 33 + row * 14, 32, 4, '#9C3B5B');
       }
     }
 
@@ -2268,8 +2366,8 @@
     for (let i = sMin; i <= sMax; i++) {
       const bh = heights[((i % heights.length) + heights.length) % heights.length];
       const bx = i * 17 + skyParallax, by = 148 - bh + (sy >> 1);
-      rect(bx, by, 15, bh, '#07070C');
-      rect(bx, by, 15, 1, '#14141E');
+      rect(bx, by, 15, bh, isFatalityDark ? '#110814' : '#1F1938');
+      rect(bx, by, 15, 1, isFatalityDark ? '#3A1424' : '#3E2959');
     }
 
     // Infinite shimmering harbor bay water
@@ -2492,7 +2590,7 @@
     // Spinning pixel tires with bright hubs
     rect(x - 8, y - 2, 4, 3, '#0A0B12');
     rect(x + 4, y - 2, 4, 3, '#0A0B12');
-    const hub = ((tick >> 1) & 1);
+    const hub = Math.abs(car.vx) > 0.05 ? ((tick >> 1) & 1) : 0;
     rect(x - 7 + hub, y - 1, 1, 1, '#C8D4E4');
     rect(x + 5 + hub, y - 1, 1, 1, '#C8D4E4');
   }
@@ -2504,7 +2602,7 @@
 
   function drawCityLifeFront(sx, sy) {
     for (const sp of spectators) if (sp.lane === 1 && sp.state !== 'SQUASHED') drawSpectator(sp, sx, sy);
-    for (const car of streetCars) if (car.lane === 1) drawStreetCar(car, sx, sy);
+    for (const car of streetCars) if (car.lane === 1 || car.lane === 2) drawStreetCar(car, sx, sy);
     // Expanding 16-bit pixel-art fiery car explosions (Metal Slug / King of the Monsters style!)
     for (const b of carBlasts) {
       const p = b.ticks / b.maxTicks;
