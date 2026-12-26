@@ -3189,6 +3189,41 @@
       return;
     }
 
+    function drawLincolnHead(hx, hy, headY, isHurt) {
+      // Sculpted Lincoln silhouette (il_570xN.4031065027_y8em.jpg) in all-white marble
+      const hair = flash ? '#FFFFFF' : '#646C7E';
+      const shad = flash ? '#FFFFFF' : '#8C94A6';
+      mRectS(hx, hy, -3, headY + 15, 7, 3, right, mid, s);          // neck collar
+      // Tapered jaw & high forehead (not a flat rectangle!)
+      oBoxS(hx, hy, -5, headY + 2, 10, 9, right, light, s);
+      oBoxS(hx, hy, -4, headY + 10, 8, 5, right, light, s);
+      // Parted wavy hair sweeping up on back/crown + sideburn + ear
+      oBoxS(hx, hy, -6, headY - 1, 11, 3, right, hair, s);
+      mRectS(hx, hy, -4, headY - 2, 6, 2, right, shad, s);
+      mRectS(hx, hy, -3, headY - 1, 4, 1, right, hi, s);           // hair highlight wave
+      mRectS(hx, hy, -6, headY + 2, 2, 8, right, hair, s);         // side hair
+      mRectS(hx, hy, -7, headY + 6, 2, 3, right, light, s);        // sculpted ear
+      // Chinstrap beard framing jawline & tapered chin (clean upper lip!)
+      mRectS(hx, hy, -4, headY + 11, 2, 4, right, hair, s);
+      mRectS(hx, hy, 3, headY + 11, 2, 4, right, hair, s);
+      mRectS(hx, hy, -3, headY + 14, 7, 3, right, hair, s);
+      mRectS(hx, hy, -1, headY + 13, 3, 2, right, shad, s);        // soul patch below lip
+      if (isHurt) {
+        mRectS(hx, hy, -1, headY + 6, 3, 2, right, out, s);
+        mRectS(hx, hy, 3, headY + 6, 3, 2, right, out, s);
+        mRectS(hx, hy, 0, headY + 11, 3, 1, right, out, s);
+      } else {
+        // Deep-set shadowy eye sockets + heavy bushy brows + nose bridge + cheek hollows
+        mRectS(hx, hy, -2, headY + 5, 3, 3, right, hair, s);       // left brow & socket
+        mRectS(hx, hy, 2, headY + 5, 3, 3, right, hair, s);        // right brow & socket
+        mRectS(hx, hy, -1, headY + 6, 1, 1, right, hi, s);         // left eye glint
+        mRectS(hx, hy, 3, headY + 6, 1, 1, right, hi, s);          // right eye glint
+        mRectS(hx, hy, 1, headY + 6, 1, 4, right, shad, s);        // vertical nose bridge
+        mRectS(hx, hy, -2, headY + 9, 1, 2, right, shad, s);       // hollow cheek line
+        mRectS(hx, hy, 0, headY + 11, 3, 1, right, hair, s);       // solemn mouth
+      }
+    }
+
     // Seated on grand white marble Memorial throne (lincolnpj.gif style!) during INTRO until chair crumbles!
     if (f.chairSeated && roundPhase === 'INTRO') {
       // Stepped marble pedestal base
@@ -3229,19 +3264,8 @@
       oBoxS(ax, ay, -17, -43, 8, 4, right, hi, s);
       oBoxS(ax, ay, 9, -43, 8, 4, right, hi, s);
 
-      // Sculpted wavy-haired bearded Lincoln head
-      const hy = -60;
-      oBoxS(ax, ay, -6, hy + 2, 12, 13, right, light, s);
-      mRectS(ax, ay, -7, hy, 14, 4, right, mid, s);    // wavy hair crown
-      mRectS(ax, ay, -5, hy - 1, 9, 2, right, hi, s);
-      mRectS(ax, ay, -7, hy + 3, 2, 6, right, dark, s); // sideburns
-      mRectS(ax, ay, 5, hy + 3, 2, 6, right, dark, s);
-      mRectS(ax, ay, -5, hy + 11, 10, 4, right, dark, s); // beard
-      mRectS(ax, ay, -3, hy + 12, 6, 3, right, mid, s);
-      mRectS(ax, ay, -4, hy + 5, 8, 1, right, deep, s); // brow
-      mRectS(ax, ay, -3, hy + 6, 2, 2, right, out, s);
-      mRectS(ax, ay, 1, hy + 6, 2, 2, right, out, s);
-      mRectS(ax, ay, -1, hy + 7, 2, 3, right, mid, s); // nose
+      // Sculpted Lincoln head (bare-headed on throne, matching Memorial statue!)
+      drawLincolnHead(ax, ay, -61, false);
       return;
     }
 
@@ -3348,31 +3372,9 @@
     mRectS(ox, oy, 1, topY + 8, 1, 2, right, deep, s);           // vest buttons
     mRectS(ox, oy, 1, topY + 12, 1, 2, right, deep, s);
 
-    // 4. Sculpted Lincoln head (neck collar, wavy hair, noble brow, nose, ear & chin beard!)
+    // 4. Sculpted Lincoln head (tight iconic silhouette!)
     const headY = topY - 17;
-    mRectS(ox, oy, -3, topY - 2, 7, 3, right, mid, s);           // sculpted neck
-    oBoxS(ox, oy, -5, headY + 3, 11, 13, right, light, s);       // tall lean face
-    // Wavy swept hair crown & sideburns (sculpted silhouette, not boxy)
-    oBoxS(ox, oy, -6, headY, 12, 4, right, dark, s);
-    mRectS(ox, oy, -4, headY - 1, 8, 2, right, mid, s);
-    mRectS(ox, oy, -3, headY, 5, 1, right, hi, s);
-    mRectS(ox, oy, -6, headY + 3, 2, 7, right, deep, s);         // back hair + sideburn
-    mRectS(ox, oy, -7, headY + 7, 2, 3, right, light, s);        // sculpted ear
-    // Iconic Abe beard along jawline & tapered chin
-    mRectS(ox, oy, -4, headY + 12, 10, 4, right, deep, s);
-    mRectS(ox, oy, -2, headY + 14, 7, 3, right, dark, s);
-    mRectS(ox, oy, 2, headY + 15, 2, 2, right, mid, s);
-    if ((f.state === 'HITSTUN' || f.flashTicks > 0) && !flash) {
-      mRectS(ox, oy, 0, headY + 7, 3, 2, right, out, s);
-      mRectS(ox, oy, 3, headY + 7, 3, 2, right, out, s);
-      mRectS(ox, oy, 0, headY + 11, 4, 2, right, out, s);
-    } else {
-      mRectS(ox, oy, -1, headY + 5, 7, 2, right, deep, s);       // prominent brow ridge
-      mRectS(ox, oy, 0, headY + 7, 2, 2, right, out, s);         // back eye
-      mRectS(ox, oy, 4, headY + 7, 2, 2, right, out, s);         // front eye
-      mRectS(ox, oy, 3, headY + 8, 2, 3, right, mid, s);         // sculpted nose
-      mRectS(ox, oy, 1, headY + 11, 3, 1, right, deep, s);       // solemn mouth
-    }
+    drawLincolnHead(ox, oy, headY, (f.state === 'HITSTUN' || f.flashTicks > 0) && !flash);
 
     // White marble Stovepipe Top Hat on head (disappears while thrown as a boomerang!)
     const hatOut = projectiles.some(p => p.ownerId === f.id && p.kind === 'STOVEPIPE_HAT');
@@ -4359,10 +4361,10 @@
         pxText(banner, W / 2, 65, fl ? '#FF2E2E' : '#FFFFFF', 19, 'center');
         if (bannerSub) pxText(bannerSub, W / 2, 79, '#FFE844', 9, 'center');
       } else {
-        rect(76, 76, 232, bannerSub ? 40 : 28, 'rgba(12,10,26,0.88)');
-        ctx.strokeStyle = '#FFD844'; ctx.lineWidth = 1; ctx.strokeRect(76.5, 76.5, 231, bannerSub ? 39 : 27);
-        pxText(banner, W/2, 96, ((tick >> 3) & 1) ? '#FFFFFF' : '#FFEE55', 16, 'center');
-        if (bannerSub) pxText(bannerSub, W/2, 110, '#88F0FF', 8, 'center');
+        rect(92, 28, 200, bannerSub ? 30 : 22, 'rgba(12,10,26,0.88)');
+        ctx.strokeStyle = '#FFD844'; ctx.lineWidth = 1; ctx.strokeRect(92.5, 28.5, 199, bannerSub ? 29 : 21);
+        pxText(banner, W/2, 44, ((tick >> 3) & 1) ? '#FFFFFF' : '#FFEE55', 13, 'center');
+        if (bannerSub) pxText(bannerSub, W/2, 54, '#88F0FF', 7, 'center');
       }
     }
   }
