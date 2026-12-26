@@ -3875,12 +3875,11 @@
     // Wide Art of Fighting dynamic pan-and-zoom camera around both fighters (HUD stays crisp & locked!)
     const pivotY = GROUND_Y + 6;
     // Whole world (city + fighters) shares ONE camera so everything scales together.
-    // Zoom is snapped to 1/24 steps and pan to whole pixels to keep the tiny windows from shimmering.
-    const rz = Math.round(camZoom * 24) / 24;
+    // Zoom and pan are fully continuous (no snapping) so scaling glides smoothly.
     ctx.save();
     ctx.translate(W * 0.5, pivotY);
-    ctx.scale(rz, rz);
-    ctx.translate(-Math.round(camCenterX), -pivotY);
+    ctx.scale(camZoom, camZoom);
+    ctx.translate(-camCenterX, -pivotY);
     drawStage(sx, sy);
 
     function drawDeepDishPizza(cx, cy) {
