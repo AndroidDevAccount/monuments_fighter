@@ -422,6 +422,14 @@
       updateSoundBtnLabel();
       return;
     }
+    // Stop fight music during Mortal Kombat FINISH HIM/HER & FATALITY so the ominous sting rings out!
+    if (screen === 'FIGHT' && (roundPhase === 'FINISH_HIM' || roundPhase === 'FATALITY')) {
+      try { bgmTitle.pause(); bgmFight.pause(); } catch (_) {}
+      stopVictorySynth();
+      activeBgm = null;
+      updateSoundBtnLabel();
+      return;
+    }
     stopVictorySynth();
     const wantFight = (screen === 'FIGHT');
     const target = wantFight ? bgmFight : bgmTitle;
@@ -579,6 +587,33 @@
     } catch (_) {}
   }
 
+  // Ominous Mortal Kombat style "DAH! DAH! DAH!" synth brass + timpani sting
+  function playOminousSting(kind) {
+    if (!sfxEnabled) return;
+    ensureAudioCtx();
+    const hit = (freq, dur, delay, gain = 0.34) => {
+      synthNote(freq, dur, 'sawtooth', gain, delay, freq * 0.97);
+      synthNote(freq * 0.5, dur * 1.05, 'triangle', gain * 0.95, delay, freq * 0.48);
+      synthNote(freq * 2, dur * 0.7, 'square', gain * 0.28, delay, freq * 1.96);
+      synthNoise(0.14, gain * 0.85, 320, delay);
+    };
+    if (kind === 'finish') {
+      // Classic 3-hit ominous descending "DAH... DAH... DAHHH!"
+      hit(92.5, 0.24, 0.00, 0.34);
+      hit(87.3, 0.24, 0.26, 0.36);
+      hit(82.4, 0.72, 0.52, 0.40);
+    } else if (kind === 'start') {
+      // Tritone doom chord when the fatality triggers
+      hit(98.0, 0.22, 0.00, 0.32);
+      hit(69.3, 0.58, 0.22, 0.38);
+    } else if (kind === 'fatality') {
+      // Final dramatic "DAH! DAH! DAHHHH!" on FATALITY! banner
+      hit(110.0, 0.18, 0.00, 0.34);
+      hit(98.0,  0.18, 0.20, 0.36);
+      hit(73.4,  0.85, 0.40, 0.44);
+    }
+  }
+
   document.getElementById('btnSound').onclick = (e) => {
     e.stopPropagation();
     sfxEnabled = !sfxEnabled;
@@ -608,6 +643,8 @@
   let camZoom = 1.0, camCenterX = W * 0.5;
   let searsWinActive = false, searsWinTicks = 0;
   let finishLock = 0; // input pause when FINISH HIM/HER appears so spammed attacks can't pick a fatality
+  let fatalityFlash = 0;
+  let shockwaves = [];
   let fallingTools = [];
   let beefRain = null;
   let fatality = null;
@@ -892,6 +929,8 @@
     projectiles = [];
     particles = [];
     fallingTools = [];
+    fatalityFlash = 0;
+    shockwaves = [];
     beefRain = null;
     fatality = null;
     slowMoTicks = 0;
@@ -1692,6 +1731,16 @@
       });
     }
     playSfx('ui');
+    syncBgm(false);
+    playOminousSting('start');
+    fatalityFlash = 8;
+    shockwaves.push({ x: cpu.x, y: 52, r: 8, maxR: 92, color: '#FF2A2A', ticks: 0, maxTicks: 18 });
+  }
+
+  function triggerFatalityImpact(x, y, col = '#FF2A2A') {
+    fatalityFlash = 10;
+    shockwaves.push({ x, y, r: 8, maxR: 112, color: col, ticks: 0, maxTicks: 22 });
+    shockwaves.push({ x, y, r: 4, maxR: 72, color: '#FFEE55', ticks: 0, maxTicks: 15 });
   }
 
   function updateFatality() {
@@ -1711,6 +1760,7 @@
         f.pizzaY = 14;
         f.smooshed = true;
         triggerShake(22, 8);
+        triggerFatalityImpact(tx, 20, '#FF3333');
         damageBuildings(tx, 95);
         playSfx('splat');
         playSfx('ko');
@@ -1739,6 +1789,7 @@
           f.topX = tx; f.topY = 46;
           f.topVx = f.dir * 4.4; f.topVy = 9.6;
           triggerShake(18, 6);
+          triggerFatalityImpact(tx, 50, '#88F4FF');
           playSfx('slice');
           playSfx('heavy');
           spawnParticles(tx, 52, 30, ['#FFFFFF','#88F4FF','#FF3322','#D91818'], 9.0, 8.0, 0.16, 4);
@@ -1770,6 +1821,7 @@
           f.trainHit = true;
           f.smooshed = true;
           triggerShake(24, 8);
+          triggerFatalityImpact(tx, 30, '#FF3333');
           damageBuildings(tx, 110);
           playSfx('splat');
           playSfx('ko');
@@ -1799,6 +1851,7 @@
       } else if (f.ticks === 106) {
         f.shattered = true;
         triggerShake(20, 7);
+        triggerFatalityImpact(tx, 42, '#FF3333');
         playSfx('ko');
         playSfx('crumble');
         spawnParticles(tx, 42, 46, ['#1B5E4B','#38987A','#6ED4AE','#A2F5D6','#C81212','#FF3333'], 10.5, 9.5, 0.20, 5);
@@ -1827,6 +1880,7 @@
       if (f.ticks === 104) {
         f.devoured = true;
         triggerShake(10, 4);
+        triggerFatalityImpact(tx, 38, '#FF2222');
         playSfx('splat'); playSfx('ko');
         spawnParticles(tx, 40, 34, ['#2A2E38','#4A5060','#8892A8','#C8D0DC','#C81212'], 9, 9, 0.2, 4);
       }
@@ -1842,6 +1896,7 @@
       if (f.ticks === 30) {
         f.smooshed = true;
         triggerShake(22, 8);
+        triggerFatalityImpact(tx, 22, '#6ED440');
         damageBuildings(tx, 95);
         playSfx('splat'); playSfx('heavy');
         spawnParticles(tx, 22, 40, ['#2A2E38','#4A5060','#8892A8','#C8D0DC','#C81212'], 11, 8, 0.2, 4);
@@ -1860,6 +1915,7 @@
           f.stuck = true;
           f.sliceX = tx - f.dir * 14;
           triggerShake(16, 6);
+          triggerFatalityImpact(tx, 74, '#FF2222');
           cpu.flashTicks = 1;
           playSfx('heavy'); playSfx('splat');
           spawnParticles(tx, 74, 30, ['#FFD23F','#F2A81D','#D92218','#FF6A3A','#C8D0DC'], 9, 8, 0.2, 4);
@@ -1891,6 +1947,7 @@
       if (f.ticks === 104) {
         f.exploded = true;
         triggerShake(26, 9);
+        triggerFatalityImpact(tx, 50, '#FF441A');
         damageBuildings(tx, 120);
         playSfx('splat'); playSfx('ko'); playSfx('crumble');
         spawnParticles(tx, 50, 60, ['#FFFFFF','#FFEE55','#FF8C1A','#FF2614'], 13, 12, 0.14, 5);
@@ -1902,7 +1959,11 @@
     if (f.ticks === 112) {
       banner = 'FATALITY!';
       bannerSub = f.name;
+      fatalityFlash = 10;
+      triggerShake(14, 5);
+      playOminousSting('fatality');
       playVoice('fatality');
+      spawnParticles(tx, 95, 28, ['#FF2222','#FFEE55','#FFFFFF'], 11, 8, 0.12, 4);
     }
     if (f.ticks >= (f.kind === 'PIZZA_SLICE' ? 300 : 205)) {
       cpu.hp = 0;
@@ -1917,6 +1978,12 @@
     tick++;
     if (shakeTicks > 0) shakeTicks--;
     if (calloutTicks > 0) calloutTicks--;
+    if (fatalityFlash > 0) fatalityFlash--;
+    for (const sw of shockwaves) {
+      sw.ticks++;
+      sw.r = 8 + (sw.maxR - 8) * (sw.ticks / sw.maxTicks);
+    }
+    shockwaves = shockwaves.filter(sw => sw.ticks < sw.maxTicks);
 
     const pInp = {
       left: held.left, right: held.right, up: held.up, down: held.down,
@@ -2211,6 +2278,8 @@
           : 'P:DEEP DISH  K:SKY DECK  SP:CTA TRAIN  SUP:CAPONE';
         triggerShake(12, 4);
         playSfx('bell');
+        syncBgm(false);
+        playOminousSting('finish');
         playVoice(isLadyLiberty ? 'finish_her' : 'finish_him');
         return;
       }
@@ -3322,21 +3391,28 @@
       if (calloutSub) pxText(calloutSub, W / 2, by + 21, fl ? '#36F24C' : '#FFFFFF', 7, 'center');
     }
 
-    // Center Banner (including blood-red Mortal Kombat FINISH HIM! & FATALITY! styling!)
+    // Center Banner (including blood-red Mortal Kombat FINISH HIM/HER! & FATALITY! styling!)
     if (banner) {
-      const isMk = (banner === 'FINISH HIM!' || banner === 'FATALITY!');
-      if (banner === 'FINISH HIM!') {
+      const isFinish = (banner === 'FINISH HIM!' || banner === 'FINISH HER!');
+      const isMk = (isFinish || banner === 'FATALITY!');
+      if (isFinish) {
         const fl = ((tick >> 2) & 1) === 0;
         rect(18, 42, W - 36, 48, 'rgba(18,4,8,0.92)');
         ctx.strokeStyle = fl ? '#FF2A2A' : '#FFD844'; ctx.lineWidth = 2; ctx.strokeRect(18.5, 42.5, W - 37, 47);
-        pxText('FINISH HIM!', W / 2, 62, fl ? '#FF3333' : '#FFEE55', 18, 'center');
-        pxText('[P] DEEP DISH SLAM    [K] SKY DECK SLAM', W / 2, 75, '#FFFFFF', 7, 'center');
-        pxText('[SP] CTA "L" TRAIN    [SUP] AL CAPONE', W / 2, 84, '#66F0FF', 7, 'center');
+        pxText(banner, W / 2, 62, fl ? '#FF3333' : '#FFEE55', 18, 'center');
+        if (player.type === 'LIBERTY') {
+          pxText('[P] NYC RAT SWARM     [K] GARBAGE AVALANCHE', W / 2, 75, '#FFFFFF', 7, 'center');
+          pxText('[SP] NEW YORK SLICE   [SUP] LOU REED', W / 2, 84, '#66F0FF', 7, 'center');
+        } else {
+          pxText('[P] DEEP DISH SLAM    [K] SKY DECK SLAM', W / 2, 75, '#FFFFFF', 7, 'center');
+          pxText('[SP] CTA "L" TRAIN    [SUP] AL CAPONE', W / 2, 84, '#66F0FF', 7, 'center');
+        }
       } else if (isMk) {
         const fl = ((tick >> 2) & 1) === 0;
-        rect(56, 44, W - 112, 42, 'rgba(22,4,8,0.92)');
-        ctx.strokeStyle = fl ? '#FF2222' : '#FFEE55'; ctx.lineWidth = 2; ctx.strokeRect(56.5, 44.5, W - 113, 41);
-        pxText(banner, W / 2, 66, fl ? '#FF2E2E' : '#FFFFFF', 18, 'center');
+        rect(52, 42, W - 104, 44, 'rgba(22,4,8,0.94)');
+        ctx.strokeStyle = fl ? '#FF2222' : '#FFEE55'; ctx.lineWidth = 2; ctx.strokeRect(52.5, 42.5, W - 105, 43);
+        ctx.strokeStyle = fl ? '#FFEE55' : '#8A0A0A'; ctx.lineWidth = 1; ctx.strokeRect(55.5, 45.5, W - 111, 37);
+        pxText(banner, W / 2, 65, fl ? '#FF2E2E' : '#FFFFFF', 19, 'center');
         if (bannerSub) pxText(bannerSub, W / 2, 79, '#FFE844', 9, 'center');
       } else {
         rect(76, 76, 232, bannerSub ? 40 : 28, 'rgba(12,10,26,0.88)');
@@ -3990,6 +4066,10 @@
     ctx.scale(camZoom, camZoom);
     ctx.translate(-camCenterX, -pivotY);
     drawStage(sx, sy);
+    if (roundPhase === 'FATALITY') {
+      ctx.fillStyle = 'rgba(4, 2, 10, 0.48)';
+      ctx.fillRect(camCenterX - W, -220, W * 2, H + 340);
+    }
 
     function drawDeepDishPizza(cx, cy) {
       // Giant 116x44 Chicago Deep Dish Pizza in crisp 16-bit pixel art!
@@ -4493,7 +4573,24 @@
       }
     }
 
+    // Expanding fatality impact shockwaves
+    for (const sw of shockwaves) {
+      const a = Math.max(0, 1 - sw.ticks / sw.maxTicks);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse((sw.x + sx) | 0, (GROUND_Y - sw.y + sy) | 0, sw.r, sw.r * 0.55, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.restore();
+    if (fatalityFlash > 0) {
+      ctx.fillStyle = (fatalityFlash & 1) ? 'rgba(255, 255, 255, 0.45)' : 'rgba(220, 20, 20, 0.35)';
+      ctx.fillRect(0, 0, W, H);
+    }
     if (searsWinActive) {
       drawSearsWinCelebration();
     }
