@@ -559,18 +559,18 @@
     if (f.type === 'SEARS') {
       return {
         walkFwd: 1.45, walkBack: 1.15,
-        jumpVy: 8.3, jumpVx: 2.15, grav: 0.60,
+        jumpVy: 11.4, jumpVx: 3.10, grav: 0.62,
         punchDur: 24, crouchPunchDur: 22, jumpPunchDur: 24,
         kickDur: 28, sweepDur: 30, jumpKickDur: 26,
-        projDur: 32, upperDur: 38
+        projDur: 60, upperDur: 38
       };
     }
     return {
       walkFwd: 2.95, walkBack: 2.35,
-      jumpVy: 10.3, jumpVx: 3.45, grav: 0.54,
+      jumpVy: 12.2, jumpVx: 4.10, grav: 0.58,
       punchDur: 16, crouchPunchDur: 15, jumpPunchDur: 20,
       kickDur: 21, sweepDur: 24, jumpKickDur: 22,
-      projDur: 26, upperDur: 32
+      projDur: 54, upperDur: 32
     };
   }
 
@@ -964,7 +964,8 @@
 
   function hurtbox(f) {
     const h = f.state === 'KNOCKDOWN' ? 24 : isCrouching(f) ? 62 : 98;
-    return { l: f.x - 24, t: f.y, r: f.x + 24, b: f.y + h };
+    const legTuck = isGrounded(f) ? 0 : 8;
+    return { l: f.x - 24, t: f.y + legTuck, r: f.x + 24, b: f.y + h };
   }
   function hitIntersects(a, b) { return a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t; }
   function triggerShake(t, m) { if (t >= shakeTicks) { shakeTicks = t; shakeMag = m; } }
@@ -1060,23 +1061,23 @@
       // Giant spinning Chicago-style Hot Dog (dragged through the garden, NO KETCHUP!)
       projectiles.push({
         ownerId: f.id, type: 'SEARS', kind: 'CHICAGO_DOG', isSuper: false,
-        x: f.x + dir * 48, y: 58, vx: dir * 4.6, vy: 0,
-        rx: 30, ry: 17, rot: 0, vrot: dir * 0.15,
+        x: f.x + dir * 48, y: 46, vx: dir * 4.6, vy: 0,
+        rx: 30, ry: 14, rot: 0, vrot: dir * 0.15,
         dmg: 10, hits: 1, cd: 0, life: 135, anim: 0
       });
       calloutText = 'HOT DOG ATTACK!';
       calloutSub = 'CHICAGO STYLE!';
       calloutTicks = 48;
       playVoice('hotdog');
-      spawnParticles(f.x + dir * 44, 58, 8, ['#FFE424','#36F24C','#E8B058','#FFFFFF'], 4.2, 3.6, 0.1, 3);
+      spawnParticles(f.x + dir * 44, 46, 8, ['#FFE424','#36F24C','#E8B058','#FFFFFF'], 4.2, 3.6, 0.1, 3);
       return;
     }
 
     const speed = isSuper ? 5.8 : 4.4;
     projectiles.push({
       ownerId: f.id, type: f.type, kind: 'LIBERTY_FIRE', isSuper,
-      x: f.x + dir * 48, y: isSuper ? 52 : 54, vx: dir * speed, vy: 0,
-      rx: isSuper ? 28 : 15, ry: isSuper ? 22 : 13,
+      x: f.x + dir * 48, y: isSuper ? 48 : 44, vx: dir * speed, vy: 0,
+      rx: isSuper ? 28 : 15, ry: isSuper ? 20 : 12,
       rot: 0, vrot: 0,
       dmg: isSuper ? 9 : 10, hits: isSuper ? 3 : 1, cd: 0, life: 135, anim: 0
     });
@@ -1763,15 +1764,21 @@
           f.stuck = true;
           f.sliceX = tx - f.dir * 14;
           triggerShake(16, 6);
-          cpu.flashTicks = 6;
+          cpu.flashTicks = 2;
           playSfx('heavy'); playSfx('splat');
           spawnParticles(tx, 74, 30, ['#FFD23F','#F2A81D','#D92218','#FF6A3A','#C8D0DC'], 9, 8, 0.2, 4);
+          spawnParticles(tx, 78, 70, ['#FF1A1A','#C81212','#8A0A0A','#FF4040'], 12, 16, 0.22, 4);
         }
       } else {
         cpu.x += f.dir * Math.max(0, 0.9 - (f.ticks - 20) * 0.02);
         f.sliceX = cpu.x - f.dir * 14;
-        if (f.ticks % 6 === 0) spawnParticles(cpu.x - f.dir * 8, 64, 2, ['#FFD23F','#F2A81D'], 1.5, 1.2, 0.25, 3);
-        if (f.ticks % 17 === 0) cpu.flashTicks = 3;
+        if (f.ticks % 8 === 0) spawnParticles(cpu.x - f.dir * 8, 64, 2, ['#FFD23F','#F2A81D'], 1.5, 1.2, 0.25, 3);
+        // Blood shower: a lingering fountain of blood spraying up from the chest and raining down
+        if (f.ticks < 270) {
+          const n = f.ticks < 110 ? 4 : 2;
+          spawnParticles(cpu.x - f.dir * 6, 80, n, ['#FF1A1A','#C81212','#8A0A0A','#E02020'], 5, 15, 0.22, 3);
+        }
+        if (f.ticks % 30 === 0 && f.ticks < 240) playSfx('splat');
       }
     } else if (f.kind === 'LOU_REED') {
       const stopX = tx - f.dir * 62;
@@ -1801,7 +1808,7 @@
       bannerSub = f.name;
       playVoice('fatality');
     }
-    if (f.ticks >= 205) {
+    if (f.ticks >= (f.kind === 'PIZZA_SLICE' ? 300 : 205)) {
       cpu.hp = 0;
       fatality = null;
       resolveRoundEnd(false);
@@ -1838,7 +1845,8 @@
 
     // Infinite Tekken-style dynamic pan-and-zoom camera (zero corner walls ever!)
     const dist = Math.abs(player.x - cpu.x);
-    let targetZoom = Math.max(0.56, Math.min(1.06, 360 / Math.max(230, dist + 145)));
+    const maxJumpY = Math.max(player.y, cpu.y);
+    let targetZoom = Math.max(0.56, Math.min(1.06, 360 / Math.max(230, dist + 145, 200 + maxJumpY * 1.15)));
     let targetMidX = (player.x + cpu.x) * 0.5;
     if (searsWinActive) {
       targetZoom = 0.96;
@@ -2238,14 +2246,8 @@
       rect(L, 98, span, 24, '#59101A');
       rect(L, 122, span, 22, '#781A18');
     } else {
-      rect(L, -200, span, 234, '#14112E');
-      rect(L, 34, span, 34, '#33184A');
-      rect(L, 68, span, 30, '#8C2A4B');
-      rect(L, 98, span, 24, '#D95B38');
-      rect(L, 122, span, 22, '#F2A93B');
-      // Pixel sunset disk (subtle distant horizon parallax)
-      ctx.fillStyle = '#FFD866'; ctx.beginPath(); ctx.ellipse(sunX, 128 + sy/3, 30, 20, 0, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = '#FFF4B8'; ctx.beginPath(); ctx.ellipse(sunX, 128 + sy/3, 20, 14, 0, 0, Math.PI*2); ctx.fill();
+      // Pure black night backdrop
+      rect(L, -200, span, 360, '#000000');
       // Infinite drifting clouds across sky
       const cloudStep = 148;
       const cloudShift = (tick * 0.14) + camCenterX * 0.80;
@@ -2254,8 +2256,7 @@
       for (let ci = cMin; ci <= cMax; ci++) {
         const cx = ci * cloudStep + cloudShift;
         const row = ((ci % 3) + 3) % 3;
-        rect(cx, 36 + row * 14, 46, 6, '#6B2854');
-        rect(cx + 6, 33 + row * 14, 32, 4, '#9C3B5B');
+        // (clouds removed for black backdrop)
       }
     }
 
@@ -2267,8 +2268,8 @@
     for (let i = sMin; i <= sMax; i++) {
       const bh = heights[((i % heights.length) + heights.length) % heights.length];
       const bx = i * 17 + skyParallax, by = 148 - bh + (sy >> 1);
-      rect(bx, by, 15, bh, isFatalityDark ? '#110814' : '#1F1938');
-      rect(bx, by, 15, 1, isFatalityDark ? '#3A1424' : '#3E2959');
+      rect(bx, by, 15, bh, '#07070C');
+      rect(bx, by, 15, 1, '#14141E');
     }
 
     // Infinite shimmering harbor bay water
@@ -4226,10 +4227,6 @@
           drawGarbageBag(cx + b.dx, gy - b.y + 2, b.sz, b.col);
         }
       } else if (f.kind === 'PIZZA_SLICE') {
-        if (f.stuck) {
-          ctx.fillStyle = '#B01818';
-          ctx.beginPath(); ctx.ellipse(cx, gy - 74, 22, 17, 0, 0, Math.PI * 2); ctx.fill();
-        }
         drawPizzaSlice(f.sliceX + sx, gy - f.sliceY, f.dir);
       } else if (f.kind === 'LOU_REED') {
         if (f.exploded) drawSmooshedPuddle(cpu.x);
