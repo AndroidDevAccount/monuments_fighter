@@ -174,6 +174,7 @@
     sears_wins:   ['vo_sears_wins.mp3',   'Sears Tower Wins!'],
     liberty_wins: ['vo_liberty_wins.mp3', 'Statue of Liberty Wins!'],
     lincoln_wins: ['vo_lincoln_wins.mp3', 'Lincoln Memorial Wins!'],
+    arch_wins:    ['vo_arch_wins.mp3',    'Gateway Arch Wins!'],
     hotdog:       ['vo_hotdog.mp3',       'Hot Dog Attack!'],
     washington:   ['vo_washington.mp3',   'Washington Monument!'],
     beef_rain:    ['vo_beef_rain.mp3',    'Italian Beef Rain!'],
@@ -662,9 +663,10 @@
   const MONUMENTS = {
     SEARS: { id: 'SEARS', name: 'SEARS TOWER', short: 'SEARS', origin: 'CHICAGO, IL', special: 'CHICAGO DOG', superName: 'ITALIAN BEEF RAIN', accent: '#5CE1E6' },
     LIBERTY: { id: 'LIBERTY', name: 'STATUE OF LIBERTY', short: 'LIBERTY', origin: 'NEW YORK, NY', special: 'TORCH FIREBALL', superName: 'INFERNO WAVE', accent: '#FF9B2E' },
-    LINCOLN: { id: 'LINCOLN', name: 'LINCOLN MEMORIAL', short: 'LINCOLN', origin: 'WASHINGTON, D.C.', special: 'WASHINGTON MONUMENT', superName: 'FOUR SCORE', accent: '#FFFFFF' }
+    LINCOLN: { id: 'LINCOLN', name: 'LINCOLN MEMORIAL', short: 'LINCOLN', origin: 'WASHINGTON, D.C.', special: 'STOVEPIPE HAT', superName: 'FOUR SCORE', accent: '#FFFFFF' },
+    ARCH: { id: 'ARCH', name: 'GATEWAY ARCH', short: 'ARCH', origin: 'ST. LOUIS, MO', special: 'HELI-SPIN', superName: 'GATEWAY GALE', accent: '#7CEEFF' }
   };
-  const ROSTER = ['SEARS', 'LIBERTY', 'LINCOLN'];
+  const ROSTER = ['SEARS', 'LIBERTY', 'LINCOLN', 'ARCH'];
 
   let screen = 'TITLE'; // TITLE, SELECT, FIGHT, VICTORY
   let selected = 'SEARS';
@@ -694,7 +696,7 @@
   // Attempt gentle autoplay on load (silently waits for first tap/key if browser blocks it)
   syncBgm(false);
 
-  // Sears Tower: heavy, slow, plodding Earthquake-style skyscraper; Statue of Liberty: nimble & light on her feet!
+  // Sears Tower: heavy, slow, plodding Earthquake-style skyscraper; Liberty: nimble; Lincoln: fastest punches & kicks; Arch: agile aerial spinner!
   function getFighterStats(f) {
     if (f.type === 'SEARS') {
       return {
@@ -707,11 +709,20 @@
     }
     if (f.type === 'LINCOLN') {
       return {
-        walkFwd: 2.15, walkBack: 1.75,
-        jumpVy: 11.7, jumpVx: 3.55, grav: 0.60,
-        punchDur: 20, crouchPunchDur: 18, jumpPunchDur: 22,
-        kickDur: 24, sweepDur: 26, jumpKickDur: 24,
-        projDur: 58, upperDur: 34
+        walkFwd: 2.25, walkBack: 1.85,
+        jumpVy: 11.8, jumpVx: 3.65, grav: 0.60,
+        punchDur: 11, crouchPunchDur: 10, jumpPunchDur: 13,
+        kickDur: 14, sweepDur: 16, jumpKickDur: 15,
+        projDur: 48, upperDur: 30
+      };
+    }
+    if (f.type === 'ARCH') {
+      return {
+        walkFwd: 2.55, walkBack: 2.05,
+        jumpVy: 12.1, jumpVx: 3.85, grav: 0.59,
+        punchDur: 17, crouchPunchDur: 16, jumpPunchDur: 20,
+        kickDur: 22, sweepDur: 25, jumpKickDur: 22,
+        projDur: 44, upperDur: 34
       };
     }
     return {
@@ -960,7 +971,7 @@
     selected = choice;
     screen = 'FIGHT';
     roundNum = 1;
-    const cpuChoice = choice === 'SEARS' ? 'LIBERTY' : choice === 'LIBERTY' ? 'LINCOLN' : 'SEARS';
+    const cpuChoice = ROSTER[(ROSTER.indexOf(choice) + 1) % ROSTER.length];
     player = makeFighter(1, choice, true, 120, true);
     cpu = makeFighter(2, cpuChoice, false, 264, false);
     syncBgm(true);
@@ -1074,7 +1085,8 @@
     const cy = ((e.clientY - rect.top) / rect.height) * H;
     if (screen === 'SELECT') {
       if (cy > 180) { startMatch(selected); return; }
-      const pick = cx < W / 3 ? 'SEARS' : cx < (W * 2) / 3 ? 'LIBERTY' : 'LINCOLN';
+      const pickIdx = Math.min(ROSTER.length - 1, Math.max(0, Math.floor((cx - 8) / 92)));
+      const pick = ROSTER[pickIdx];
       if (selected === pick) startMatch(pick);
       else { selected = pick; playSfx('ui'); }
     } else if (screen === 'VICTORY') {
@@ -1250,32 +1262,38 @@
       return;
     }
 
+    if (f.type === 'ARCH') {
+      banner = null; bannerSub = null;
+      return;
+    }
+
     if (f.type === 'LINCOLN') {
       if (isSuper) {
-        // "FOUR SCORE!" — launches a 3-obelisk glowing marble volley!
+        // "FOUR SCORE!" — launches a 3-hat spinning stovepipe boomerang volley!
         for (let i = 0; i < 3; i++) {
           projectiles.push({
-            ownerId: f.id, type: 'LINCOLN', kind: 'WASHINGTON_OBELISK', isSuper: true,
-            x: f.x + dir * (44 - i * 32), y: 40 + i * 16, vx: dir * 6.0, vy: 0,
-            rx: 28, ry: 12, rot: 0, vrot: dir * 0.12,
-            dmg: 8, hits: 2, cd: 0, life: 135, anim: 0
+            ownerId: f.id, type: 'LINCOLN', kind: 'STOVEPIPE_HAT', isSuper: true,
+            x: f.x + dir * (28 - i * 16), y: 98 - i * 14, vx: dir * (7.6 + i * 0.5), vy: -1.1,
+            dir, returning: false,
+            rx: 20, ry: 15, rot: 0, vrot: dir * 0.34,
+            dmg: 8, hits: 2, cd: 0, life: 130, anim: 0
           });
         }
         banner = null; bannerSub = null;
         return;
       }
-      // Giant white marble Washington Monument obelisk!
+      // Tosses his stovepipe hat off his head like a boomerang — flies out and returns!
       projectiles.push({
-        ownerId: f.id, type: 'LINCOLN', kind: 'WASHINGTON_OBELISK', isSuper: false,
-        x: f.x + dir * 48, y: 46, vx: dir * 4.8, vy: 0,
-        rx: 26, ry: 12, rot: 0, vrot: dir * 0.14,
-        dmg: 11, hits: 1, cd: 0, life: 135, anim: 0
+        ownerId: f.id, type: 'LINCOLN', kind: 'STOVEPIPE_HAT', isSuper: false,
+        x: f.x + dir * 24, y: 110, vx: dir * 7.2, vy: -1.5,
+        dir, returning: false,
+        rx: 18, ry: 14, rot: 0, vrot: dir * 0.30,
+        dmg: 10, hits: 2, cd: 0, life: 125, anim: 0
       });
-      calloutText = 'WASHINGTON MONUMENT!';
-      calloutSub = '555 FEET OF MARBLE!';
-      calloutTicks = 48;
-      playVoice('washington');
-      spawnParticles(f.x + dir * 44, 46, 10, ['#FFFFFF','#DCE1EC','#A6ACB8'], 4.2, 3.6, 0.1, 3);
+      calloutText = 'STOVEPIPE BOOMERANG!';
+      calloutSub = 'HONEST ABE!';
+      calloutTicks = 42;
+      spawnParticles(f.x + dir * 20, 110, 8, ['#FFFFFF','#DCE1EC','#A6ACB8'], 3.8, 3.2, 0.1, 3);
       return;
     }
 
@@ -1386,9 +1404,25 @@
         if (inp.super && f.superMeter >= MAX_SUPER) { startSuper(f); return; }
         if (inp.special) { if (inp.up) startUpper(f); else startProj(f); return; }
       }
-      const fireTick = (f.type === 'LINCOLN') ? 16 : 10;
+      const fireTick = (f.type === 'LINCOLN') ? 8 : 10;
       if (f.state === 'SPECIAL_PROJ' && !f.projFired && f.stateTicks >= fireTick) { f.projFired = true; spawnProjectile(f, false); }
       if (f.state === 'SPECIAL_SUPER' && !f.projFired && f.stateTicks >= 10) { f.projFired = true; spawnProjectile(f, true); }
+
+      if (f.type === 'ARCH' && (f.state === 'SPECIAL_PROJ' || f.state === 'SPECIAL_SUPER')) {
+        const isSup = f.state === 'SPECIAL_SUPER';
+        const d = f.facingRight ? 1 : -1;
+        const p = Math.min(1, f.stateTicks / f.moveDur);
+        f.y = Math.sin(p * Math.PI) * (isSup ? 42 : 30);
+        f.vx = d * (isSup ? 5.6 : 3.8);
+        f.x += f.vx * dt;
+        if (Math.floor(f.stateTicks) % 4 === 0) {
+          spawnParticles(f.x, f.y + 42, 4, ['#FFFFFF','#7CEEFF','#B8C8DC'], 4.5, 3.0, 0.08, 2);
+        }
+        if (f.stateTicks >= f.moveDur) {
+          f.y = 0; f.vx = 0; f.state = inp.down ? 'CROUCH' : 'IDLE'; f.stateTicks = 0;
+        }
+        return;
+      }
 
       if (f.state === 'SPECIAL_UPPER') {
         if (!f.projFired && f.stateTicks >= 3) {
@@ -1569,19 +1603,21 @@
     }
   }
 
-  // Hitboxes scaled to Art of Fighting 2x sprites — Sears Tower has heavy weighty punches with massive smooth knockback!
+  // Hitboxes scaled to Art of Fighting 2x sprites — Lincoln has fastest punches/kicks & swings Washington Monument!
   function getAttackData(f) {
     const d = f.facingRight ? 1 : -1;
-    const isSears = f.type === 'SEARS';
+    const isSears = f.type === 'SEARS', isLinc = f.type === 'LINCOLN', isArch = f.type === 'ARCH';
     const mk = (x1, x2, y1, y2) => ({ l: Math.min(f.x + d*x1, f.x + d*x2), r: Math.max(f.x + d*x1, f.x + d*x2), t: f.y + y1, b: f.y + y2 });
     switch (f.state) {
-      case 'PUNCH': return { a:isSears ? 5 : 3, e:isSears ? 20 : 8, dmg:isSears ? 9 : 7, chip:1.5, hs:isSears ? 22 : 14, bs:11, pb:isSears ? 20.5 : 4.8, h:'MID', kd:false, heavy:false, box:mk(14, isSears ? 136 : 78, 36, 94) };
-      case 'CROUCH_PUNCH': return { a:isSears ? 5 : 3, e:isSears ? 18 : 8, dmg:isSears ? 8 : 6, chip:1.5, hs:isSears ? 20 : 13, bs:10, pb:isSears ? 18.5 : 4.0, h:'MID', kd:false, heavy:false, box:mk(14, isSears ? 130 : 74, 14, 68) };
-      case 'JUMP_PUNCH': return { a:isSears ? 5 : 3, e:isSears ? 20 : 16, dmg:9, chip:1.8, hs:isSears ? 22 : 16, bs:12, pb:isSears ? 19.0 : 4.6, h:'HIGH', kd:false, heavy:false, box:mk(10, isSears ? 122 : 72, 14, 76) };
-      case 'KICK': return { a:isSears ? 8 : 5, e:isSears ? 16 : 12, dmg:12, chip:2.5, hs:18, bs:13, pb:isSears ? 10.5 : 6.8, h:'MID', kd:false, heavy:true, box:mk(14, isSears ? 110 : 84, 26, 72) };
-      case 'SWEEP': return { a:isSears ? 8 : 6, e:isSears ? 16 : 13, dmg:10, chip:2.2, hs:22, bs:14, pb:6.2, h:'LOW', kd:true, heavy:true, box:mk(12, isSears ? 112 : 86, 0, 26) };
-      case 'JUMP_KICK': return { a:5, e:17, dmg:12, chip:2.5, hs:19, bs:14, pb:5.6, h:'HIGH', kd:false, heavy:true, box:mk(8, isSears ? 98 : 76, 8, 54) };
+      case 'PUNCH': return { a:isLinc ? 2 : isSears ? 5 : 3, e:isLinc ? 8 : isSears ? 20 : 8, dmg:isSears ? 9 : isLinc ? 8 : 7, chip:1.5, hs:isSears ? 22 : 14, bs:11, pb:isSears ? 20.5 : isLinc ? 6.4 : 4.8, h:'MID', kd:false, heavy:false, box:mk(14, isSears ? 136 : isLinc ? 98 : 78, 36, 94) };
+      case 'CROUCH_PUNCH': return { a:isLinc ? 2 : isSears ? 5 : 3, e:isLinc ? 7 : isSears ? 18 : 8, dmg:isSears ? 8 : 6, chip:1.5, hs:isSears ? 20 : 13, bs:10, pb:isSears ? 18.5 : 4.5, h:'MID', kd:false, heavy:false, box:mk(14, isSears ? 130 : isLinc ? 94 : 74, 14, 68) };
+      case 'JUMP_PUNCH': return { a:isLinc ? 2 : isSears ? 5 : 3, e:isLinc ? 11 : isSears ? 20 : 16, dmg:9, chip:1.8, hs:isSears ? 22 : 16, bs:12, pb:isSears ? 19.0 : 5.2, h:'HIGH', kd:false, heavy:false, box:mk(10, isSears ? 122 : isLinc ? 92 : 72, 14, 76) };
+      case 'KICK': return { a:isLinc ? 3 : isSears ? 8 : 5, e:isLinc ? 10 : isSears ? 16 : 12, dmg:12, chip:2.5, hs:18, bs:13, pb:isSears ? 10.5 : 6.8, h:'MID', kd:false, heavy:true, box:mk(14, isSears ? 110 : 84, 26, 72) };
+      case 'SWEEP': return { a:isLinc ? 4 : isSears ? 8 : 6, e:isLinc ? 11 : isSears ? 16 : 13, dmg:10, chip:2.2, hs:22, bs:14, pb:6.2, h:'LOW', kd:true, heavy:true, box:mk(12, isSears ? 112 : 86, 0, 26) };
+      case 'JUMP_KICK': return { a:isLinc ? 3 : 5, e:isLinc ? 12 : 17, dmg:12, chip:2.5, hs:19, bs:14, pb:5.6, h:'HIGH', kd:false, heavy:true, box:mk(8, isSears ? 98 : 76, 8, 54) };
       case 'SPECIAL_UPPER': return { a:4, e:15, dmg:14, chip:3.5, hs:24, bs:14, pb:isSears ? 16.5 : 6.8, h:'MID', kd:true, heavy:true, box:mk(4, 58, 22, 118) };
+      case 'SPECIAL_PROJ': if (isArch) return { a:5, e:38, dmg:13, chip:3.0, hs:22, bs:13, pb:10.5, h:'MID', kd:true, heavy:true, box:mk(-44, 48, 12, 92) }; return null;
+      case 'SPECIAL_SUPER': if (isArch) return { a:4, e:34, dmg:22, chip:5.0, hs:26, bs:15, pb:14.0, h:'MID', kd:true, heavy:true, box:mk(-54, 58, 8, 102) }; return null;
       default: return null;
     }
   }
@@ -1757,7 +1793,11 @@
       EMANCIPATION: 'EMANCIPATION PROCLAMATION!',
       CIVIL_WAR:    'THE CIVIL WAR!',
       BOOTH:        'JOHN WILKES BOOTH!',
-      REFLECTING_POOL: 'REFLECTING POOL!'
+      REFLECTING_POOL: 'REFLECTING POOL!',
+      TRAM_CRUSH:   'GATEWAY TRAM CRUSH!',
+      STEAMBOAT:    'MISSISSIPPI STEAMBOAT!',
+      CLYDESDALES:  'CLYDESDALE STAMPEDE!',
+      TORNADO:      'ST. LOUIS TORNADO!'
     };
     if (kind === 'AL_CAPONE' || kind === 'SKY_DECK' || kind === 'BOOTH' || kind === 'CIVIL_WAR') {
       const gap = Math.abs(cpu.x - player.x);
@@ -1809,7 +1849,9 @@
       // BOOTH
       boothX: cpu.x - dir * 240, shotFired: false, headShot: false,
       // REFLECTING_POOL
-      poolH: 0, cloneRise: 0, cloneX: cpu.x + dir * 36, poolGibbed: false
+      poolH: 0, cloneRise: 0, cloneX: cpu.x + dir * 36, poolGibbed: false,
+      // ARCH fatalities
+      tramY: 270, boatX: cpu.x - dir * 420, horseX: cpu.x - dir * 400, tornX: cpu.x - dir * 220, tornVictimY: 0, archGibbed: false
     };
     if (kind === 'RAT_SWARM') {
       for (let i = 0; i < 34; i++) {
@@ -2128,6 +2170,55 @@
       } else if (f.ticks > 96) {
         f.poolH = Math.max(0, f.poolH - 3.5);
       }
+    } else if (f.kind === 'TRAM_CRUSH') {
+      if (f.ticks < 38) {
+        const p = f.ticks / 38;
+        f.tramY = 270 - 252 * (p * p);
+        if (f.ticks === 10) playSfx('fireball');
+      } else if (f.ticks === 38) {
+        f.tramY = 18; f.archGibbed = true;
+        triggerShake(24, 9); triggerFatalityImpact(tx, 22, '#7CEEFF');
+        damageBuildings(tx, 100); playSfx('splat'); playSfx('ko'); playSfx('crumble');
+        spawnParticles(tx, 24, 52, ['#C81212','#FF2626','#8A0A0A','#E2EAF4','#FFFFFF'], 12, 10, 0.18, 4);
+      }
+    } else if (f.kind === 'STEAMBOAT') {
+      if (f.ticks === 16) playSfx('stomp');
+      if (f.ticks >= 24) {
+        f.boatX += f.dir * 13.5;
+        if (!f.archGibbed && Math.abs(f.boatX - tx) < 34) {
+          f.archGibbed = true;
+          triggerShake(24, 9); triggerFatalityImpact(tx, 34, '#FF9B2E');
+          damageBuildings(tx, 110); playSfx('splat'); playSfx('ko'); playSfx('crumble');
+          spawnParticles(tx, 36, 54, ['#C81212','#FF2626','#8A0A0A','#66F0FF','#FFFFFF'], 13, 10, 0.18, 4);
+        }
+      }
+    } else if (f.kind === 'CLYDESDALES') {
+      if (f.ticks % 12 === 0 && f.ticks < 90) playSfx('stomp');
+      if (f.ticks >= 16) {
+        f.horseX += f.dir * 12.5;
+        if (!f.archGibbed && Math.abs(f.horseX - tx) < 28) {
+          f.archGibbed = true;
+          triggerShake(24, 8); triggerFatalityImpact(tx, 30, '#FFD844');
+          damageBuildings(tx, 100); playSfx('splat'); playSfx('ko');
+          spawnParticles(tx, 30, 56, ['#C81212','#FF2626','#8A0A0A','#FFEE55','#7A421E'], 12, 10, 0.18, 4);
+        }
+      }
+    } else if (f.kind === 'TORNADO') {
+      if (f.ticks === 10) playSfx('super');
+      if (f.ticks < 46) {
+        f.tornX += (tx - f.tornX) * 0.14;
+        if (f.ticks % 6 === 0) spawnParticles(f.tornX, 30, 5, ['#9BA4B8','#FFFFFF','#7CEEFF'], 5, 7, 0.1, 3);
+      } else if (f.ticks < 86) {
+        f.tornX = tx;
+        f.tornVictimY = Math.min(130, (f.ticks - 46) * 3.4);
+        cpu.y = f.tornVictimY;
+        if (f.ticks % 5 === 0) { triggerShake(4, 2); spawnParticles(tx, f.tornVictimY + 30, 4, ['#FFFFFF','#C81212','#7CEEFF'], 6, 6, 0.1, 3); }
+      } else if (f.ticks === 86) {
+        cpu.y = 0; f.archGibbed = true;
+        triggerShake(26, 9); triggerFatalityImpact(tx, 36, '#7CEEFF');
+        damageBuildings(tx, 120); playSfx('splat'); playSfx('ko'); playSfx('crumble');
+        spawnParticles(tx, 36, 64, ['#C81212','#FF2626','#8A0A0A','#FFFFFF','#7CEEFF'], 14, 12, 0.18, 5);
+      }
     }
 
     if (f.ticks === 112) {
@@ -2251,11 +2342,12 @@
 
       const libF = player.type === 'LIBERTY';
       const linF = player.type === 'LINCOLN';
+      const arcF = player.type === 'ARCH';
       if (finishLock > 0) { finishLock--; return; }
-      if (pInp.punch)   { startFatality(linF ? 'EMANCIPATION' : libF ? 'RAT_SWARM' : 'DEEP_DISH'); return; }
-      if (pInp.kick)    { startFatality(linF ? 'CIVIL_WAR' : libF ? 'GARBAGE' : 'SKY_DECK'); return; }
-      if (pInp.special) { startFatality(linF ? 'BOOTH' : libF ? 'PIZZA_SLICE' : 'CTA_TRAIN'); return; }
-      if (pInp.super)   { startFatality(linF ? 'REFLECTING_POOL' : libF ? 'LOU_REED' : 'AL_CAPONE'); return; }
+      if (pInp.punch)   { startFatality(arcF ? 'TRAM_CRUSH' : linF ? 'EMANCIPATION' : libF ? 'RAT_SWARM' : 'DEEP_DISH'); return; }
+      if (pInp.kick)    { startFatality(arcF ? 'STEAMBOAT' : linF ? 'CIVIL_WAR' : libF ? 'GARBAGE' : 'SKY_DECK'); return; }
+      if (pInp.special) { startFatality(arcF ? 'CLYDESDALES' : linF ? 'BOOTH' : libF ? 'PIZZA_SLICE' : 'CTA_TRAIN'); return; }
+      if (pInp.super)   { startFatality(arcF ? 'TORNADO' : linF ? 'REFLECTING_POOL' : libF ? 'LOU_REED' : 'AL_CAPONE'); return; }
 
       if (phaseTicks <= 0) {
         cpu.hp = 0;
@@ -2311,7 +2403,7 @@
           screen = 'VICTORY';
           syncBgm(false);
           playSfx('bell');
-          playVoice(matchWinnerType === 'SEARS' ? 'sears_wins' : matchWinnerType === 'LINCOLN' ? 'lincoln_wins' : 'liberty_wins');
+          playVoice(matchWinnerType === 'SEARS' ? 'sears_wins' : matchWinnerType === 'LINCOLN' ? 'lincoln_wins' : matchWinnerType === 'ARCH' ? 'arch_wins' : 'liberty_wins');
         } else {
           roundNum++; startRound();
         }
@@ -2366,6 +2458,27 @@
 
     // Projectiles update & clash
     for (const p of projectiles) {
+      if (p.kind === 'STOVEPIPE_HAT') {
+        const owner = p.ownerId === player.id ? player : cpu;
+        if (!p.returning) {
+          p.vx -= p.dir * 0.25 * dt;
+          if (p.vx * p.dir <= 0) {
+            p.returning = true;
+          }
+        } else {
+          const dx = owner.x - p.x;
+          const dy = 110 - p.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const spd = p.isSuper ? 8.8 : 7.4;
+          p.vx = (dx / dist) * spd;
+          p.vy = (dy / dist) * spd;
+          if (dist < 22) {
+            p.life = 0;
+            spawnParticles(owner.x, 114, 6, ['#FFFFFF','#DCE1EC'], 3, 2.5, 0.1, 2);
+            continue;
+          }
+        }
+      }
       p.x += p.vx * dt;
       p.y += (p.vy || 0) * dt;
       p.rot = (p.rot || 0) + (p.vrot || 0) * dt;
@@ -2409,7 +2522,7 @@
       }
     }
     const halfVis = (W * 0.5) / Math.max(0.4, camZoom) + 36;
-    projectiles = projectiles.filter(p => (p.kind === 'ITALIAN_BEEF' || Math.abs(p.x - camCenterX) < halfVis) && p.life > 0 && p.hits > 0);
+    projectiles = projectiles.filter(p => (p.kind === 'ITALIAN_BEEF' || p.kind === 'STOVEPIPE_HAT' || Math.abs(p.x - camCenterX) < halfVis) && p.life > 0 && p.hits > 0);
 
     // Melee hit checks
     [[player, cpu, cInp], [cpu, player, pInp]].forEach(([atk, def, dInp]) => {
@@ -3013,23 +3126,36 @@
       mRectS(ox, ay, rx, -3, 7, 3, right, dark, s); // front boot
     }
 
-    // 2. Arms behind torso (PUNCH, SPECIAL_PROJ obelisk windup/throw, SPECIAL_UPPER, SPECIAL_SUPER, VICTORY, idle)
+    // 2. Arms behind torso (PUNCH swings Washington Monument!, SPECIAL_PROJ hat toss, SPECIAL_UPPER, SPECIAL_SUPER, VICTORY, idle)
     if (f.state === 'PUNCH' || f.state === 'CROUCH_PUNCH' || f.state === 'JUMP_PUNCH') {
       const armY = f.state === 'CROUCH_PUNCH' ? -25 : -39;
-      const reach = Math.round(13 + ext * 25);
-      oBoxS(ox, oy, 4, armY, reach, 6, right, light, s);
-      mRectS(ox, oy, 6, armY + 1, Math.max(4, reach - 4), 2, right, hi, s);
-      mRectS(ox, oy, 4 + reach - 3, armY, 2, 6, right, hi, s); // shirt cuff
-      oBoxS(ox, oy, 4 + reach - 1, armY - 1, 7, 8, right, hi, s); // marble fist
+      const reach = Math.round(10 + ext * 16);
+      oBoxS(ox, oy, 4, armY, reach, 5, right, light, s);
+      oBoxS(ox, oy, 4 + reach - 2, armY - 1, 6, 7, right, hi, s);
+      // Swinging the Washington Monument obelisk like a giant marble club!
+      const swAng = (right ? 1 : -1) * (-1.1 + ext * 1.9);
+      ctx.save();
+      ctx.translate(ox + (right ? (4 + reach) : -(4 + reach)) * s, oy + armY * s);
+      ctx.rotate(swAng);
+      ctx.fillStyle = out;
+      ctx.beginPath();
+      ctx.moveTo(-4*s, 2*s); ctx.lineTo(-3*s, -26*s); ctx.lineTo(0, -34*s); ctx.lineTo(3*s, -26*s); ctx.lineTo(4*s, 2*s);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = hi;
+      ctx.beginPath();
+      ctx.moveTo(-3*s, 1*s); ctx.lineTo(-2*s, -25*s); ctx.lineTo(0, -32*s); ctx.lineTo(2*s, -25*s); ctx.lineTo(3*s, 1*s);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = mid;
+      ctx.beginPath();
+      ctx.moveTo(0, -32*s); ctx.lineTo(2*s, -25*s); ctx.lineTo(3*s, 1*s); ctx.lineTo(0, 1*s);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
     } else if (f.state === 'SPECIAL_PROJ') {
-      if (f.stateTicks < 16) {
-        oBoxS(ox, oy, -16, -44, 9, 7, right, light, s);
-        // Washington Monument obelisk cocked back over shoulder!
-        oBoxS(ox, oy, -28, -56, 18, 6, right, hi, s);
-        mRectS(ox, oy, -31, -55, 4, 4, right, light, s);
+      if (f.stateTicks < 8) {
+        oBoxS(ox, oy, 4, -56, 6, 16, right, light, s);
       } else {
-        oBoxS(ox, oy, 5, -40, 18, 6, right, light, s);
-        oBoxS(ox, oy, 20, -41, 6, 8, right, hi, s);
+        oBoxS(ox, oy, 6, -44, 16, 6, right, light, s);
+        oBoxS(ox, oy, 19, -45, 6, 7, right, hi, s);
       }
     } else if (f.state === 'SPECIAL_UPPER') {
       oBoxS(ox, oy, 4, -66, 6, 26, right, light, s);
@@ -3096,10 +3222,122 @@
       mRectS(ox, oy, 1, headY + 11, 3, 1, right, deep, s);       // solemn mouth
     }
 
+    // White marble Stovepipe Top Hat on head (disappears while thrown as a boomerang!)
+    const hatOut = projectiles.some(p => p.ownerId === f.id && p.kind === 'STOVEPIPE_HAT');
+    if (!hatOut) {
+      oBoxS(ox, oy, -8, headY - 2, 16, 3, right, light, s);      // wide hat brim
+      oBoxS(ox, oy, -6, headY - 12, 12, 10, right, hi, s);       // tall stovepipe crown
+      mRectS(ox, oy, -5, headY - 11, 4, 8, right, light, s);
+      mRectS(ox, oy, -6, headY - 4, 12, 2, right, deep, s);      // marble hatband
+    }
+
     if (isBlocking(f)) {
       oBoxS(ox, oy, 6, -44, 5, 22, right, hi, s);
       mRectS(ox, oy, 7, -42, 2, 18, right, light, s);
     }
+  }
+
+  function drawArch(f, ax, ay, right, flash, s = 2) {
+    // Gleaming stainless-steel Gateway Arch palette
+    const deep  = flash ? '#FFFFFF' : '#4E5A6E';
+    const dark  = flash ? '#FFFFFF' : '#7C8BA0';
+    const mid   = flash ? '#FFFFFF' : '#B8C4D4';
+    const light = flash ? '#FFFFFF' : '#E2EAF4';
+    const hi    = '#FFFFFF';
+    const out   = '#0A0B12';
+
+    if (f.state === 'KNOCKDOWN' || f.state === 'DEFEAT') {
+      mRectS(ax, ay, -28, -12, 56, 12, right, out, s);
+      mRectS(ax, ay, -27, -11, 54, 10, right, mid, s);
+      mRectS(ax, ay, -24, -10, 42, 4, right, hi, s);
+      mRectS(ax, ay, 8, -9, 3, 2, right, out, s);
+      mRectS(ax, ay, 14, -9, 3, 2, right, out, s);
+      return;
+    }
+
+    const isHeli = (f.state === 'SPECIAL_PROJ' || f.state === 'SPECIAL_SUPER');
+    const isWalk = (f.state === 'WALK_FWD' || f.state === 'WALK_BACK');
+    const wp = isWalk ? (((tick / 5) | 0) & 3) : 0;
+    const bob = f.state === 'IDLE' ? (((tick / 10) | 0) & 1 ? -1 : 0) : isWalk ? ((wp & 1) ? -1 : 0) : 0;
+    const drop = isCrouching(f) ? 10 : 0;
+    const rec = f.state === 'HITSTUN' ? -4 : isBlocking(f) ? -2 : 0;
+    const ox = ax + (right ? rec : -rec) * s, oy = ay + (bob + drop) * s;
+    const ext = isAttacking(f) ? strikeCurve(f.stateTicks, f.moveDur) : 0;
+
+    ctx.save();
+    if (isHeli) {
+      // Lifts legs up and spins whole body like a helicopter!
+      const spinScale = Math.cos(f.stateTicks * 0.9);
+      const liftY = -8 * s;
+      ctx.translate(ox, oy + liftY);
+      // Helicopter rotor blur streaks!
+      ctx.fillStyle = f.state === 'SPECIAL_SUPER' ? 'rgba(124,238,255,0.45)' : 'rgba(255,255,255,0.38)';
+      ctx.fillRect(-38 * s, -48 * s, 76 * s, 5 * s);
+      ctx.fillRect(-32 * s, -22 * s, 64 * s, 4 * s);
+      ctx.scale(Math.abs(spinScale) < 0.16 ? 0.16 : spinScale, 1);
+      ctx.translate(-ox, -oy);
+    }
+
+    // Draw stainless-steel catenary arch curve (two legs rising to apex)
+    const h = isCrouching(f) ? 46 : 58;
+    const stepL = isHeli ? 0 : (wp === 1 ? -4 : wp === 3 ? 3 : 0);
+    const stepR = isHeli ? 0 : (wp === 1 ? 4 : wp === 3 ? -3 : 0);
+    const kickOff = (f.state === 'KICK' || f.state === 'JUMP_KICK' || f.state === 'SWEEP') ? Math.round(6 + ext * 16) : 0;
+
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14; // 0 = base, 1 = apex
+      const yy = Math.round(-t * h);
+      const archX = Math.round(18 * Math.pow(1 - t, 0.72));
+      const w = Math.max(4, Math.round(7 - t * 2));
+      const lx = -archX - w / 2 + (t < 0.35 ? stepL * (1 - t * 2.5) : 0);
+      const rx = archX - w / 2 + (t < 0.35 ? (stepR + (right ? kickOff : -kickOff)) * (1 - t * 2.5) : 0);
+      const segH = 6;
+      // Left leg
+      oBoxS(ox, oy, lx, yy - segH, w, segH, right, mid, s);
+      mRectS(ox, oy, lx + 1, yy - segH + 1, 2, segH - 2, right, hi, s);
+      // Right leg
+      oBoxS(ox, oy, rx, yy - segH, w, segH, right, light, s);
+      mRectS(ox, oy, rx + 1, yy - segH + 1, 2, segH - 2, right, hi, s);
+    }
+    // Steel apex keystone
+    oBoxS(ox, oy, -7, -h - 6, 14, 7, right, light, s);
+    mRectS(ox, oy, -5, -h - 5, 10, 2, right, hi, s);
+
+    // Punching steel girder thrust
+    if (f.state === 'PUNCH' || f.state === 'CROUCH_PUNCH' || f.state === 'JUMP_PUNCH') {
+      const py = f.state === 'CROUCH_PUNCH' ? -24 : -38;
+      const reach = Math.round(14 + ext * 22);
+      oBoxS(ox, oy, 8, py, reach, 6, right, light, s);
+      mRectS(ox, oy, 10, py + 1, Math.max(4, reach - 4), 2, right, hi, s);
+      oBoxS(ox, oy, 8 + reach - 2, py - 2, 7, 9, right, hi, s);
+    }
+
+    // Angry Gateway Arch face (eyes, sharp angled V-brows, big downturned frown — Screenshot_20261226_130211_Chrome~2.jpg!)
+    const fy = oy - (h - 14) * s;
+    const fdir = right ? 1 : -1;
+    // Left & right round white eyes with dark outlines & pupils
+    const drawEye = (ex, ey) => {
+      ctx.fillStyle = out; ctx.beginPath(); ctx.arc(ex, ey, 4.5 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = hi;  ctx.beginPath(); ctx.arc(ex, ey, 3.2 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = out; ctx.beginPath(); ctx.arc(ex + fdir * 0.8 * s, ey, 1.5 * s, 0, Math.PI * 2); ctx.fill();
+    };
+    drawEye(ox - 6 * s, fy);
+    drawEye(ox + 6 * s, fy);
+    // Sharp angry V-eyebrows
+    ctx.strokeStyle = out; ctx.lineWidth = 2.2 * s; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(ox - 12 * s, fy - 7 * s); ctx.lineTo(ox - 2 * s, fy - 3 * s);
+    ctx.moveTo(ox + 12 * s, fy - 7 * s); ctx.lineTo(ox + 2 * s, fy - 3 * s);
+    ctx.stroke();
+    // Big downturned angry frown
+    ctx.beginPath();
+    ctx.arc(ox, fy + 13 * s, 7.5 * s, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+
+    if (isBlocking(f)) {
+      oBoxS(ox, oy, 10, -44, 5, 24, right, hi, s);
+    }
+    ctx.restore();
   }
 
   function drawFighter(f, sx, sy, scale = 2) {
@@ -3122,12 +3360,13 @@
     ctx.fill();
 
     if (f.superMeter >= MAX_SUPER && ((tick >> 2) & 1) === 0) {
-      ctx.fillStyle = f.type === 'SEARS' ? 'rgba(92,225,230,0.45)' : f.type === 'LINCOLN' ? 'rgba(255,255,255,0.45)' : 'rgba(255,155,46,0.45)';
+      ctx.fillStyle = f.type === 'SEARS' ? 'rgba(92,225,230,0.45)' : f.type === 'LINCOLN' ? 'rgba(255,255,255,0.45)' : f.type === 'ARCH' ? 'rgba(124,238,255,0.45)' : 'rgba(255,155,46,0.45)';
       ctx.beginPath(); ctx.ellipse(ax, gy + 1, 19 * scale, 3 * scale, 0, 0, Math.PI * 2); ctx.fill();
     }
 
     if (f.type === 'SEARS') drawSears(f, ax, ay, right, flash, scale);
     else if (f.type === 'LINCOLN') drawLincoln(f, ax, ay, right, flash, scale);
+    else if (f.type === 'ARCH') drawArch(f, ax, ay, right, flash, scale);
     else drawLiberty(f, ax, ay, right, flash, scale);
 
     // Circling dizzy stars during FINISH HIM!
@@ -3805,6 +4044,9 @@
         if (player.type === 'LINCOLN') {
           pxText('[P] EMANCIPATION      [K] THE CIVIL WAR', W / 2, 75, '#FFFFFF', 7, 'center');
           pxText('[SP] WILKES BOOTH     [SUP] REFLECTING POOL', W / 2, 84, '#66F0FF', 7, 'center');
+        } else if (player.type === 'ARCH') {
+          pxText('[P] TRAM CRUSH        [K] STEAMBOAT', W / 2, 75, '#FFFFFF', 7, 'center');
+          pxText('[SP] CLYDESDALES      [SUP] TORNADO', W / 2, 84, '#66F0FF', 7, 'center');
         } else if (player.type === 'LIBERTY') {
           pxText('[P] NYC RAT SWARM     [K] GARBAGE AVALANCHE', W / 2, 75, '#FFFFFF', 7, 'center');
           pxText('[SP] NEW YORK SLICE   [SUP] LOU REED', W / 2, 84, '#66F0FF', 7, 'center');
@@ -4172,21 +4414,21 @@
       for (let y = 0; y < H; y += 8) rect(0, y, W, 1, '#1C193D');
       for (let x = 0; x < W; x += 8) rect(x, 0, 1, H, '#1C193D');
       pxText('SELECT YOUR MONUMENT', W/2, 20, '#FFDD44', 14, 'center');
-      pxText('SEARS  -  LIBERTY  -  LINCOLN', W/2, 33, '#88F0FF', 8, 'center');
+      pxText('SEARS - LIBERTY - LINCOLN - ARCH', W/2, 33, '#88F0FF', 7, 'center');
 
-      [['SEARS', 14], ['LIBERTY', 134], ['LINCOLN', 254]].forEach(([id, cx]) => {
+      [['SEARS', 10], ['LIBERTY', 102], ['LINCOLN', 194], ['ARCH', 286]].forEach(([id, cx]) => {
         const sel = selected === id;
-        rect(cx, 44, 116, 128, sel ? '#1E2448' : '#14162B');
+        rect(cx, 44, 88, 128, sel ? '#1E2448' : '#14162B');
         ctx.strokeStyle = sel ? (((tick >> 2) & 1) ? '#FFEE55' : MONUMENTS[id].accent) : '#424B6B';
         ctx.lineWidth = sel ? 2 : 1;
-        ctx.strokeRect(cx + 0.5, 44.5, 115, 127);
-        const f = makeFighter(1, id, true, cx + 58, id !== 'LIBERTY');
+        ctx.strokeRect(cx + 0.5, 44.5, 87, 127);
+        const f = makeFighter(1, id, true, cx + 44, id !== 'LIBERTY');
         f.y = GROUND_Y - 134;
-        drawFighter(f, 0, 0, 1.15);
-        pxText(sel ? 'P1' : 'CPU', cx + 6, 55, sel ? '#FFEE55' : '#FF6666', 8, 'left');
-        pxText(MONUMENTS[id].short, cx + 58, 148, '#FFFFFF', 8, 'center');
-        pxText(MONUMENTS[id].origin, cx + 58, 158, MONUMENTS[id].accent, 6, 'center');
-        pxText('SP: ' + (id === 'LINCOLN' ? 'OBELISK' : MONUMENTS[id].special), cx + 58, 167, '#B8C4DC', 6, 'center');
+        drawFighter(f, 0, 0, 1.05);
+        pxText(sel ? 'P1' : 'CPU', cx + 5, 55, sel ? '#FFEE55' : '#FF6666', 7, 'left');
+        pxText(MONUMENTS[id].short, cx + 44, 148, '#FFFFFF', 8, 'center');
+        pxText(MONUMENTS[id].origin, cx + 44, 158, MONUMENTS[id].accent, 5, 'center');
+        pxText('SP: ' + MONUMENTS[id].special, cx + 44, 167, '#B8C4DC', 5, 'center');
       });
 
       rect(60, 184, 264, 20, '#1E2244');
@@ -4419,6 +4661,40 @@
           rect(x + 58, y + 14 - sm, 7, 5, 'rgba(150,155,168,0.65)');
         }
         ctx.restore();
+      } else if (type === 'ARCH') {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x, y, size, size); ctx.clip();
+        ctx.strokeStyle = hurt ? '#7C8BA0' : '#E2EAF4';
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.arc(x + size / 2, y + 86, 36, Math.PI * 1.05, Math.PI * 1.95);
+        ctx.stroke();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x + size / 2, y + 86, 39, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        // Angry face
+        const k = '#0A0B12', ey = y + 36;
+        if (!hurt) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.arc(x + 34, ey, 8, 0, Math.PI * 2); ctx.arc(x + 58, ey, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = k;
+          ctx.beginPath(); ctx.arc(x + 35, ey, 3.5, 0, Math.PI * 2); ctx.arc(x + 57, ey, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = k; ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(x + 22, ey - 12); ctx.lineTo(x + 41, ey - 5);
+          ctx.moveTo(x + 70, ey - 12); ctx.lineTo(x + 51, ey - 5);
+          ctx.stroke();
+          ctx.beginPath(); ctx.arc(x + 46, ey + 24, 14, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+        } else {
+          rect(x + 26, ey - 4, 14, 8, '#542034'); rect(x + 28, ey - 1, 10, 3, k);
+          rect(x + 52, ey - 2, 12, 6, k); rect(x + 54, ey, 5, 2, '#FFFFFF');
+          rect(x + 42, ey + 14, 10, 4, k);
+          const sm = (tick >> 2) % 8;
+          rect(x + 62, y + 14 - sm, 7, 5, 'rgba(150,155,168,0.65)');
+        }
+        ctx.restore();
       } else {
         // STATUE OF LIBERTY Portrait (Intact Winner vs Beat-Up SF2 Hurt Loser Face!)
         if (!hurt) {
@@ -4490,11 +4766,15 @@
         ? '"YOU MUST DEFEAT MY CRAFTSMAN'
         : matchWinnerType === 'LINCOLN'
         ? '"FOUR SCORE AND SEVEN YEARS AGO,'
+        : matchWinnerType === 'ARCH'
+        ? '"630 FEET OF STAINLESS STEEL,'
         : '"GIVE ME YOUR TIRED, YOUR POOR...';
       const quote2 = matchWinnerType === 'SEARS'
         ? 'WARRANTY TO STAND A CHANCE!"'
         : matchWinnerType === 'LINCOLN'
         ? 'I CHOSE TO THROW THESE HANDS!"'
+        : matchWinnerType === 'ARCH'
+        ? 'AND ZERO CHILL IN ST. LOUIS!"'
         : 'AND YOUR BROKEN ANTENNAS!"';
       pxText(quote1, W / 2, 165, '#FFFFFF', 9, 'center');
       pxText(quote2, W / 2, 179, '#FFEE55', 9, 'center');
@@ -4721,7 +5001,8 @@
       (activeFat.kind === 'EMANCIPATION' && activeFat.burst) ||
       (activeFat.kind === 'CIVIL_WAR' && activeFat.cwGibbed) ||
       (activeFat.kind === 'BOOTH' && activeFat.headShot) ||
-      (activeFat.kind === 'REFLECTING_POOL' && activeFat.poolGibbed)
+      (activeFat.kind === 'REFLECTING_POOL' && activeFat.poolGibbed) ||
+      activeFat.archGibbed
     );
     function drawCpuFx() {
       const f = activeFat;
@@ -5048,6 +5329,45 @@
             ctx.restore();
           }
         }
+      } else if (f.kind === 'TRAM_CRUSH') {
+        if (f.archGibbed) drawSmooshedPuddle(cpu.x);
+        const ty = gy - f.tramY;
+        ctx.fillStyle = '#0A0B12'; ctx.beginPath(); ctx.ellipse(cx, ty, 36, 24, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#E2EAF4'; ctx.beginPath(); ctx.ellipse(cx, ty, 32, 20, 0, 0, Math.PI * 2); ctx.fill();
+        rect(cx - 20, ty - 8, 40, 10, '#2C425E');
+        rect(cx - 16, ty - 6, 10, 6, '#66F0FF'); rect(cx + 6, ty - 6, 10, 6, '#66F0FF');
+      } else if (f.kind === 'STEAMBOAT') {
+        if (f.archGibbed) drawSmooshedPuddle(cpu.x);
+        if (roundPhase === 'FATALITY') {
+          const bx = (f.boatX + sx) | 0;
+          rect(bx - 56, gy - 24, 112, 22, '#F4F4EE');
+          rect(bx - 42, gy - 42, 84, 18, '#FFFFFF');
+          rect(bx - 16, gy - 54, 32, 12, '#C82820');
+          rect(bx - 24, gy - 68, 8, 16, '#1C1E26'); rect(bx + 16, gy - 68, 8, 16, '#1C1E26');
+          ctx.fillStyle = '#C82820'; ctx.beginPath(); ctx.arc(bx - f.dir * 38, gy - 14, 15, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#FFEE55'; ctx.beginPath(); ctx.arc(bx - f.dir * 38, gy - 14, 5, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (f.kind === 'CLYDESDALES') {
+        if (f.archGibbed) drawSmooshedPuddle(cpu.x);
+        if (roundPhase === 'FATALITY') {
+          for (let h = 0; h < 3; h++) {
+            const hx = (f.horseX + sx - f.dir * h * 44) | 0;
+            const gal = ((f.ticks + h * 3) & 4) ? -3 : 0;
+            rect(hx - 16, gy - 28 + gal, 32, 16, '#6E3818');
+            rect(hx + f.dir * 12, gy - 38 + gal, 10, 14, '#5A2A10');
+            rect(hx - 14, gy - 12, 4, 12, '#FFFFFF'); rect(hx + 10, gy - 12, 4, 12, '#FFFFFF');
+          }
+        }
+      } else if (f.kind === 'TORNADO') {
+        if (f.archGibbed) drawSmooshedPuddle(cpu.x);
+        if (roundPhase === 'FATALITY' && f.ticks < 105) {
+          const tx0 = (f.tornX + sx) | 0;
+          for (let i = 0; i < 10; i++) {
+            const w = 14 + i * 7;
+            const wob = Math.sin(f.ticks * 0.45 + i) * 6;
+            rect(tx0 - w / 2 + wob, gy - i * 16 - 14, w, 14, (i & 1) ? 'rgba(180,192,210,0.65)' : 'rgba(235,244,255,0.55)');
+          }
+        }
       }
     }
 
@@ -5177,6 +5497,22 @@
       ctx.restore();
     }
 
+    function drawStovepipeHat(px, py, rot, isSuper) {
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(rot);
+      if (isSuper) ctx.scale(1.2, 1.2);
+      // 16-bit white marble stovepipe hat boomerang!
+      rect(-15, 3, 30, 6, '#0A0B12');
+      rect(-14, 4, 28, 4, '#EFF2F8');
+      rect(-10, -14, 20, 18, '#0A0B12');
+      rect(-9, -13, 18, 16, '#FFFFFF');
+      rect(-8, -12, 6, 14, '#D2D8E4');
+      rect(-9, 0, 18, 3, '#7C8496'); // hatband
+      if (isSuper) { rect(-6, -9, 12, 2, '#66F0FF'); }
+      ctx.restore();
+    }
+
     // Projectiles
     for (const p of projectiles) {
       const px = (p.x + sx) | 0, py = GROUND_Y - (p.y | 0) + sy;
@@ -5187,6 +5523,8 @@
         } else {
           drawChicagoHotDog(px, py, p.rot || 0, p.anim);
         }
+      } else if (p.kind === 'STOVEPIPE_HAT') {
+        drawStovepipeHat(px, py, p.rot || 0, p.isSuper);
       } else if (p.type === 'LINCOLN') {
         drawWashingtonObelisk(px, py, p.rot || 0, p.isSuper);
       } else {
