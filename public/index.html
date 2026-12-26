@@ -3656,6 +3656,24 @@
       const sx = 294;
       const stOut = '#0B0E18', stDk = '#1A2334', stMid = '#34455E', stLt = '#6882A3', stHi = '#B8CDE4', stRim = '#F49632';
 
+      // L-shaped armored steel arm raised behind Sears Tower (drawn BEFORE torso so it sits behind him!)
+      const ax = sx + 52, ayElbow = 88;
+      // Horizontal upper arm extending behind his back
+      rect(sx + 22, ayElbow, 46, 16, stOut);
+      rect(sx + 24, ayElbow + 2, 42, 12, stMid);
+      rect(sx + 24, ayElbow + 2, 42, 3, stHi);
+      // Vertical forearm bending up at 90 degrees (L-shape!)
+      rect(ax, 54, 16, 48, stOut);
+      rect(ax + 2, 56, 12, 44, stMid);
+      rect(ax + 2, 56, 4, 44, stLt);
+      rect(ax - 1, 74, 18, 5, stOut); rect(ax + 1, 75, 14, 3, '#C8DEEE'); // armored cuff flange
+      // Clenched bolted steel fist at top of the L-arm
+      rect(ax - 3, 40, 22, 17, stOut);
+      rect(ax - 1, 42, 18, 13, stLt);
+      rect(ax - 1, 42, 18, 3, '#E4F0FC');
+      rect(ax + 2, 47, 3, 3, '#FFCC44');
+      rect(ax + 10, 47, 3, 3, '#FFCC44');
+
       // Twin towering broadcast antennas rising dramatically into the upper-right sky
       rect(sx - 24, 29, 6, 28, stOut); rect(sx - 22, 30, 2, 26, '#DCE8F5'); rect(sx - 20, 30, 1, 26, stLt);
       rect(sx + 10, 29, 6, 28, stOut); rect(sx + 12, 30, 2, 26, '#DCE8F5'); rect(sx + 14, 30, 1, 26, stLt);
@@ -3749,26 +3767,6 @@
         const dist = 7 + ((tick * 2 + k * 7) % 18);
         rect(cxClash + Math.cos(ang) * dist, cyClash + Math.sin(ang) * dist, 2, 2, (k & 1) ? '#FFFFFF' : '#66F4FF');
       }
-
-      // 8. GIANT FOREGROUND RIVETED STEEL FIST OF SEARS TOWER thrusting left across lower center!
-      const fx = 158, fy = 104;
-      // Telescoping armored steel forearm bridging cleanly into Sears Tower's torso
-      rect(fx + 26, fy + 8, 86, 22, stOut);
-      rect(fx + 28, fy + 10, 82, 18, stMid);
-      rect(fx + 28, fy + 10, 82, 5, stHi);
-      rect(fx + 44, fy + 7, 7, 24, stOut); rect(fx + 46, fy + 9, 3, 20, '#C8DEEE');
-      rect(fx + 74, fy + 7, 7, 24, stOut); rect(fx + 76, fy + 9, 3, 20, '#C8DEEE');
-      // Giant clenched bolted steel fist + armored fingers!
-      rect(fx, fy, 34, 30, stOut);
-      rect(fx + 2, fy + 2, 30, 26, stLt);
-      rect(fx + 2, fy + 2, 30, 5, '#E4F0FC');
-      rect(fx + 2, fy + 21, 30, 7, stDk);
-      rect(fx - 4, fy + 4, 8, 5, stOut); rect(fx - 2, fy + 5, 5, 3, stHi);
-      rect(fx - 6, fy + 11, 10, 5, stOut); rect(fx - 4, fy + 12, 7, 3, stHi);
-      rect(fx - 4, fy + 18, 8, 5, stOut); rect(fx - 2, fy + 19, 5, 3, stHi);
-      rect(fx + 10, fy + 10, 3, 12, stOut);
-      rect(fx + 18, fy + 9, 4, 4, '#FFCC44');
-      rect(fx + 18, fy + 17, 4, 4, '#FFCC44');
 
       ctx.restore();
 
