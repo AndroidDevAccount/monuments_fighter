@@ -644,6 +644,7 @@
   let searsWinActive = false, searsWinTicks = 0;
   let finishLock = 0; // input pause when FINISH HIM/HER appears so spammed attacks can't pick a fatality
   let fatalityFlash = 0;
+  let superFinishTicks = 0;
   let shockwaves = [];
   let fallingTools = [];
   let beefRain = null;
@@ -930,6 +931,7 @@
     particles = [];
     fallingTools = [];
     fatalityFlash = 0;
+    superFinishTicks = 0;
     shockwaves = [];
     beefRain = null;
     fatality = null;
@@ -1163,7 +1165,7 @@
   }
 
   function spawnItalianBeefDrop(ownerId, dir, targetX) {
-    const spreadX = targetX + (Math.random() - 0.5) * 165;
+    const spreadX = targetX + (Math.random() - 0.5) * 96;
     projectiles.push({
       ownerId, type: 'SEARS', kind: 'ITALIAN_BEEF', isSuper: true,
       x: spreadX - dir * 24, y: 218 + Math.random() * 44,
@@ -1497,9 +1499,9 @@
     const isSears = f.type === 'SEARS';
     const mk = (x1, x2, y1, y2) => ({ l: Math.min(f.x + d*x1, f.x + d*x2), r: Math.max(f.x + d*x1, f.x + d*x2), t: f.y + y1, b: f.y + y2 });
     switch (f.state) {
-      case 'PUNCH': return { a:isSears ? 5 : 3, e:isSears ? 11 : 8, dmg:isSears ? 9 : 7, chip:1.5, hs:isSears ? 22 : 14, bs:11, pb:isSears ? 20.5 : 4.8, h:'MID', kd:false, heavy:false, box:mk(14, isSears ? 104 : 78, 44, 86) };
-      case 'CROUCH_PUNCH': return { a:isSears ? 5 : 3, e:isSears ? 10 : 8, dmg:isSears ? 8 : 6, chip:1.5, hs:isSears ? 20 : 13, bs:10, pb:isSears ? 18.5 : 4.0, h:'MID', kd:false, heavy:false, box:mk(14, isSears ? 100 : 74, 18, 56) };
-      case 'JUMP_PUNCH': return { a:isSears ? 5 : 3, e:16, dmg:9, chip:1.8, hs:isSears ? 22 : 16, bs:12, pb:isSears ? 19.0 : 4.6, h:'HIGH', kd:false, heavy:false, box:mk(10, isSears ? 94 : 72, 18, 68) };
+      case 'PUNCH': return { a:isSears ? 5 : 3, e:isSears ? 20 : 8, dmg:isSears ? 9 : 7, chip:1.5, hs:isSears ? 22 : 14, bs:11, pb:isSears ? 20.5 : 4.8, h:'MID', kd:false, heavy:false, box:mk(14, isSears ? 136 : 78, 36, 94) };
+      case 'CROUCH_PUNCH': return { a:isSears ? 5 : 3, e:isSears ? 18 : 8, dmg:isSears ? 8 : 6, chip:1.5, hs:isSears ? 20 : 13, bs:10, pb:isSears ? 18.5 : 4.0, h:'MID', kd:false, heavy:false, box:mk(14, isSears ? 130 : 74, 14, 68) };
+      case 'JUMP_PUNCH': return { a:isSears ? 5 : 3, e:isSears ? 20 : 16, dmg:9, chip:1.8, hs:isSears ? 22 : 16, bs:12, pb:isSears ? 19.0 : 4.6, h:'HIGH', kd:false, heavy:false, box:mk(10, isSears ? 122 : 72, 14, 76) };
       case 'KICK': return { a:isSears ? 8 : 5, e:isSears ? 16 : 12, dmg:12, chip:2.5, hs:18, bs:13, pb:isSears ? 10.5 : 6.8, h:'MID', kd:false, heavy:true, box:mk(14, isSears ? 110 : 84, 26, 72) };
       case 'SWEEP': return { a:isSears ? 8 : 6, e:isSears ? 16 : 13, dmg:10, chip:2.2, hs:22, bs:14, pb:6.2, h:'LOW', kd:true, heavy:true, box:mk(12, isSears ? 112 : 86, 0, 26) };
       case 'JUMP_KICK': return { a:5, e:17, dmg:12, chip:2.5, hs:19, bs:14, pb:5.6, h:'HIGH', kd:false, heavy:true, box:mk(8, isSears ? 98 : 76, 8, 54) };
@@ -1508,7 +1510,7 @@
     }
   }
 
-  function applyHit(atk, def, defInp, dmg, chip, hs, bs, pb, height, kd, heavy, ix, iy) {
+  function applyHit(atk, def, defInp, dmg, chip, hs, bs, pb, height, kd, heavy, ix, iy, isSuperHit = false, superMulti = false) {
     const holdingBack = def.facingRight ? defInp.left : defInp.right;
     const canGuard = isGrounded(def) && (isActionable(def) || isBlocking(def));
     const blocked = canGuard && holdingBack && (
@@ -1528,6 +1530,7 @@
       if (def.hp <= 0) {
         def.state = 'KNOCKDOWN'; def.stateTicks = 0;
         def.vx = dir * blockPush; def.vy = 5.4;
+        if (isSuperHit) superFinishTicks = 120;
       } else {
         def.state = defInp.down ? 'BLOCK_LOW' : 'BLOCK_HIGH';
         def.stunTicks = bs; def.vx = dir * blockPush;
@@ -1538,24 +1541,30 @@
       return;
     }
 
-    const scale = Math.max(0.55, 1 - atk.combo * 0.1);
+    const scale = superMulti ? 1.0 : Math.max(0.55, 1 - atk.combo * 0.1);
     def.hp = Math.max(0, def.hp - dmg * scale);
     def.flashTicks = 8;
     atk.combo++; atk.comboTicks = 75;
-    atk.superMeter = Math.min(MAX_SUPER, atk.superMeter + (heavy ? 11 : 7));
+    if (!isSuperHit) atk.superMeter = Math.min(MAX_SUPER, atk.superMeter + (heavy ? 11 : 7));
     def.superMeter = Math.min(MAX_SUPER, def.superMeter + 6);
+    if (isSuperHit && def.hp <= 0) superFinishTicks = 120;
 
-    // Anti-stunlock: 3rd consecutive combo hit always knocks down cleanly into wakeup i-frames!
-    const forceKd = kd || !isGrounded(def) || def.hp <= 0 || atk.combo >= 3;
+    // Anti-stunlock: 3rd consecutive combo hit knocks down cleanly, EXCEPT multi-hit supers (Italian Beef) which keep juggling/hitting until the final drop!
+    const forceKd = kd || def.hp <= 0 || (!superMulti && (!isGrounded(def) || atk.combo >= 3));
     if (forceKd) {
       def.state = 'KNOCKDOWN'; def.stateTicks = 0;
       def.vx = dir * Math.min(pb, 16) * 0.9; def.vy = def.hp <= 0 ? 7.2 : 5.4;
       def.knockbackHit = false;
     } else {
       def.state = 'HITSTUN'; def.stunTicks = hs; def.vx = dir * pb;
-      if (pb >= 12 || isSearsPunch) def.knockbackHit = true;
+      if (superMulti) {
+        def.invulnTicks = 0;
+        def.knockbackHit = false;
+      } else if (pb >= 12 || isSearsPunch) {
+        def.knockbackHit = true;
+      }
     }
-    hitstop = (heavy || isSearsPunch) ? 5 : 4;
+    hitstop = superMulti ? 2 : ((heavy || isSearsPunch) ? 5 : 4);
     // Silky 60fps time-dilated impact slowdown when an unblocked punch lands!
     if (isPunchMove) {
       slowMoTicks = isSearsPunch ? 14 : 8;
@@ -1979,6 +1988,7 @@
     if (shakeTicks > 0) shakeTicks--;
     if (calloutTicks > 0) calloutTicks--;
     if (fatalityFlash > 0) fatalityFlash--;
+    if (superFinishTicks > 0) superFinishTicks--;
     for (const sw of shockwaves) {
       sw.ticks++;
       sw.r = 8 + (sw.maxR - 8) * (sw.ticks / sw.maxTicks);
@@ -2239,7 +2249,7 @@
         if (p.kind === 'ITALIAN_BEEF') {
           spawnParticles(p.x, p.y, 10, ['#7A4218','#99522B','#38B83C','#E82820','#D89C4E'], 5.2, 4.6, 0.14, 3);
           const isFinalDrop = !beefRain || beefRain.ticks <= 8;
-          applyHit(atk, def, dInp, p.dmg, 2.5, 16, 10, 3.2, 'HIGH', isFinalDrop, true, p.x, p.y);
+          applyHit(atk, def, dInp, p.dmg, 2.5, 18, 10, 1.4, 'HIGH', isFinalDrop, true, p.x, p.y, true, !isFinalDrop);
         } else if (p.kind === 'CHICAGO_DOG') {
           const hitDir = p.vx >= 0 ? 1 : -1;
           spawnHotDogExplosion(p.x, p.y, hitDir);
@@ -2251,7 +2261,7 @@
             def.knockbackHit = true;
           }
         } else {
-          applyHit(atk, def, dInp, p.dmg, p.isSuper ? 4 : 3.5, p.isSuper ? 20 : 15, 12, p.isSuper ? 5.6 : 4.8, 'MID', p.isSuper && p.hits === 0, true, p.x, p.y);
+          applyHit(atk, def, dInp, p.dmg, p.isSuper ? 4 : 3.5, p.isSuper ? 20 : 15, 12, p.isSuper ? 5.6 : 4.8, 'MID', p.isSuper && p.hits === 0, true, p.x, p.y, !!p.isSuper, false);
         }
       }
     }
@@ -2283,7 +2293,7 @@
         playVoice(isLadyLiberty ? 'finish_her' : 'finish_him');
         return;
       }
-      roundPhase = 'KO_FREEZE'; phaseTicks = 60;
+      roundPhase = 'KO_FREEZE'; phaseTicks = superFinishTicks > 0 ? 120 : 60;
       slowMoTicks = 0;
       triggerShake(16, 5);
       damageBuildings(player.hp <= 0 ? player.x : cpu.x, 58);
@@ -4066,6 +4076,39 @@
     ctx.scale(camZoom, camZoom);
     ctx.translate(-camCenterX, -pivotY);
     drawStage(sx, sy);
+    if (superFinishTicks > 0) {
+      // Street Fighter Alpha / SF3 Super Combo Finish: blazing yellow gradient + flashing white sunburst rays!
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#FFF87A');
+      grad.addColorStop(0.5, '#FFD018');
+      grad.addColorStop(1, '#FF7A00');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+      const cxRay = W * 0.5, cyRay = H * 0.52;
+      const rotBase = tick * 0.04;
+      const rayCount = 16;
+      const flashWhite = (tick & 2) === 0;
+      for (let i = 0; i < rayCount; i++) {
+        const a0 = rotBase + (i * Math.PI * 2) / rayCount;
+        const a1 = a0 + Math.PI / rayCount * (flashWhite ? 0.62 : 0.38);
+        ctx.fillStyle = (i & 1)
+          ? (flashWhite ? 'rgba(255, 255, 255, 0.92)' : 'rgba(255, 255, 210, 0.55)')
+          : (flashWhite ? 'rgba(255, 250, 180, 0.65)' : 'rgba(255, 255, 255, 0.85)');
+        ctx.beginPath();
+        ctx.moveTo(cxRay, cyRay);
+        ctx.lineTo(cxRay + Math.cos(a0) * 320, cyRay + Math.sin(a0) * 320);
+        ctx.lineTo(cxRay + Math.cos(a1) * 320, cyRay + Math.sin(a1) * 320);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (superFinishTicks > 112) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.restore();
+    }
     if (roundPhase === 'FATALITY') {
       ctx.fillStyle = 'rgba(4, 2, 10, 0.48)';
       ctx.fillRect(camCenterX - W, -220, W * 2, H + 340);
