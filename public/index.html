@@ -3710,39 +3710,40 @@
       rect(sx + 43, 108, 10, 4, stOut); rect(sx + 44, 109, 8, 2, '#C8DEEE'); // pipe flange
       rect(sx + 53, 92, 5, 43, stOut); rect(sx + 54, 94, 3, 41, '#C46C38');
 
-      // 7. DIAGONAL KAIJU ENERGY CLASH!
+      // 7. DIAGONAL KAIJU ENERGY CLASH! (both beams converge and stop right at the central clash ball!)
       const flk = (tick >> 1) & 1;
-      // Liberty's roaring tapered 16-bit flame breath shooting cleanly from her mouth down-right!
+      const cxClash = 184, cyClash = 97;
+      // Liberty's roaring tapered 16-bit flame breath shooting from her mouth to the clash ball
       const mX = libX + 4, mY = libY + 46; // exact roaring mouth origin!
-      for (let i = 0; i < 36; i++) {
-        const t = i / 35;
-        const bx = Math.round(mX + t * 126);
-        const by = Math.round(mY + t * 44) + (((i + tick) & 3) === 0 ? -1 : 1);
-        const halfH = Math.round(3 + t * 12 + (((i * 3 + tick) & 2) ? 2 : 0));
-        rect(bx, by - halfH, 5, halfH * 2, '#C92010');
-        rect(bx, by - Math.max(2, halfH - 2), 5, Math.max(4, (halfH - 2) * 2), '#FF7A14');
-        rect(bx, by - Math.max(1, Math.floor(halfH * 0.48)), 5, Math.max(2, Math.floor(halfH * 0.96)), flk ? '#FFF266' : '#FFD638');
-        if (i < 16) rect(bx, by - 1, 4, 3, '#FFFFFF');
+      for (let i = 0; i < 28; i++) {
+        const t = i / 27;
+        const bx = Math.round(mX + t * (cxClash - mX));
+        const by = Math.round(mY + t * (cyClash - mY)) + (((i + tick) & 3) === 0 ? -1 : 1);
+        const halfH = Math.round(3 + t * 7 + (((i * 3 + tick) & 2) ? 1 : 0));
+        rect(bx, by - halfH, 4, halfH * 2, '#C92010');
+        rect(bx, by - Math.max(2, halfH - 2), 4, Math.max(4, (halfH - 2) * 2), '#FF7A14');
+        rect(bx, by - Math.max(1, Math.floor(halfH * 0.48)), 4, Math.max(2, Math.floor(halfH * 0.96)), flk ? '#FFF266' : '#FFD638');
+        if (i < 12) rect(bx, by - 1, 3, 3, '#FFFFFF');
       }
-      // Sears Tower's razor-sharp crackling twin cyan plasma / eye-laser beams shooting diagonally down-left!
+      // Sears Tower's razor-sharp crackling twin cyan plasma / eye-laser beams converging at the clash ball
       const e1x = sx - 25, e1y = 68, e2x = sx - 8, e2y = 68;
-      for (let i = 0; i < 34; i++) {
-        const t = i / 33;
-        const jitter = (((i + (tick >> 1)) & 3) === 0) ? -2 : (((i + (tick >> 1)) & 3) === 2 ? 2 : 0);
-        const bx1 = Math.round(e1x - t * 110);
-        const by1 = Math.round(e1y + t * 34) + jitter;
-        const bx2 = Math.round(e2x - t * 110);
-        const by2 = Math.round(e2y + t * 36) - jitter;
-        rect(bx1 - 2, by1 - 3, 5, 6, '#009EFF');
-        rect(bx1 - 1, by1 - 1, 4, 2, '#E8FFFF');
-        rect(bx2 - 2, by2 - 2, 5, 4, '#00C8FF');
-        rect(bx2 - 1, by2 - 1, 4, 2, '#FFFFFF');
+      for (let i = 0; i < 30; i++) {
+        const t = i / 29;
+        const damp = 1 - t * 0.65; // jitter tightens right into the clash point
+        const jitter = ((((i + (tick >> 1)) & 3) === 0) ? -2 : (((i + (tick >> 1)) & 3) === 2 ? 2 : 0)) * damp;
+        const bx1 = Math.round(e1x + t * (cxClash - e1x));
+        const by1 = Math.round(e1y + t * (cyClash - e1y) + jitter);
+        const bx2 = Math.round(e2x + t * (cxClash - e2x));
+        const by2 = Math.round(e2y + t * (cyClash - e2y) - jitter);
+        rect(bx1 - 2, by1 - 3, 4, 6, '#009EFF');
+        rect(bx1 - 1, by1 - 1, 3, 2, '#E8FFFF');
+        rect(bx2 - 2, by2 - 2, 4, 4, '#00C8FF');
+        rect(bx2 - 1, by2 - 1, 3, 2, '#FFFFFF');
       }
       // Explosive central clash flash & flying 16-bit sparks where fire & plasma collide!
-      const cxClash = 184, cyClash = 97;
-      pxBlob(cxClash, cyClash, flk ? 11 : 9, flk ? 9 : 7, '#FF7A14');
-      pxBlob(cxClash, cyClash, 6, 5, '#FFF47A');
-      pxBlob(cxClash, cyClash, 3, 3, '#FFFFFF');
+      pxBlob(cxClash, cyClash, flk ? 14 : 11, flk ? 11 : 9, '#FF7A14');
+      pxBlob(cxClash, cyClash, 8, 7, '#FFF47A');
+      pxBlob(cxClash, cyClash, 4, 4, '#FFFFFF');
       for (let k = 0; k < 10; k++) {
         const ang = (k / 10) * Math.PI * 2 + tick * 0.08;
         const dist = 7 + ((tick * 2 + k * 7) % 18);
