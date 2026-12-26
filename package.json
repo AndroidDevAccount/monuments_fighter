@@ -1,0 +1,12 @@
+{
+  "name": "monuments-fighter-web",
+  "version": "1.0.0",
+  "description": "Monuments Fighter - 16-Bit Vertical Slice (Sears Tower vs Statue of Liberty)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
