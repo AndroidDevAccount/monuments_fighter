@@ -1391,8 +1391,9 @@
     if (inp.punch) { startMove(f, inp.down ? 'CROUCH_PUNCH' : 'PUNCH', inp.down ? st.crouchPunchDur : st.punchDur); return; }
     if (inp.kick) { startMove(f, inp.down ? 'SWEEP' : 'KICK', inp.down ? st.sweepDur : st.kickDur); return; }
     if (inp.up) {
+      const tooFar = Math.abs(opp.x - f.x) >= MAX_WALK_SEP;
       f.state = 'JUMP'; f.vy = st.jumpVy;
-      f.vx = fwd ? (f.facingRight ? st.jumpVx : -st.jumpVx) : back ? (f.facingRight ? -st.jumpVx : st.jumpVx) : 0;
+      f.vx = fwd ? (f.facingRight ? st.jumpVx : -st.jumpVx) : (back && !tooFar) ? (f.facingRight ? -st.jumpVx : st.jumpVx) : 0;
       const isSears = f.type === 'SEARS';
       const cols = isSears ? ['#4A2B15','#744827','#9E6D43','#43B847','#7EE85B'] : ['#B8B0A0'];
       spawnParticles(f.x, 4, isSears ? 14 : 6, cols, 4.0, 3.0, 0.14, 3);
@@ -2191,6 +2192,16 @@
         player.x -= d * ov;
         cpu.x += d * ov;
       }
+    }
+    // Hard max-separation clamp so knockback or jumps can never push both fighters off screen
+    const sepDx = cpu.x - player.x;
+    if (Math.abs(sepDx) > MAX_WALK_SEP) {
+      const excess = (Math.abs(sepDx) - MAX_WALK_SEP) * 0.5;
+      const d = sepDx >= 0 ? 1 : -1;
+      player.x += d * excess;
+      cpu.x -= d * excess;
+      if (player.vx * d < 0) player.vx = 0;
+      if (cpu.vx * d > 0) cpu.vx = 0;
     }
 
     // Active Italian Beef Rain Super Art sky barrage!
