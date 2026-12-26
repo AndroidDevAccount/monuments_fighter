@@ -173,7 +173,9 @@
     time_over:    ['vo_time_over.mp3',    'Time Over!'],
     sears_wins:   ['vo_sears_wins.mp3',   'Sears Tower Wins!'],
     liberty_wins: ['vo_liberty_wins.mp3', 'Statue of Liberty Wins!'],
+    lincoln_wins: ['vo_lincoln_wins.mp3', 'Lincoln Memorial Wins!'],
     hotdog:       ['vo_hotdog.mp3',       'Hot Dog Attack!'],
+    washington:   ['vo_washington.mp3',   'Washington Monument!'],
     beef_rain:    ['vo_beef_rain.mp3',    'Italian Beef Rain!'],
     finish_him:   ['vo_finish_him.mp3',   'Finish Him!'],
     finish_her:   ['vo_finish_her.mp3',   'Finish Her!'],
@@ -659,8 +661,10 @@
   // --- Game State ---
   const MONUMENTS = {
     SEARS: { id: 'SEARS', name: 'SEARS TOWER', short: 'SEARS', origin: 'CHICAGO, IL', special: 'CHICAGO DOG', superName: 'ITALIAN BEEF RAIN', accent: '#5CE1E6' },
-    LIBERTY: { id: 'LIBERTY', name: 'STATUE OF LIBERTY', short: 'LIBERTY', origin: 'NEW YORK, NY', special: 'TORCH FIREBALL', superName: 'INFERNO WAVE', accent: '#FF9B2E' }
+    LIBERTY: { id: 'LIBERTY', name: 'STATUE OF LIBERTY', short: 'LIBERTY', origin: 'NEW YORK, NY', special: 'TORCH FIREBALL', superName: 'INFERNO WAVE', accent: '#FF9B2E' },
+    LINCOLN: { id: 'LINCOLN', name: 'LINCOLN MEMORIAL', short: 'LINCOLN', origin: 'WASHINGTON, D.C.', special: 'WASHINGTON MONUMENT', superName: 'FOUR SCORE', accent: '#FFFFFF' }
   };
+  const ROSTER = ['SEARS', 'LIBERTY', 'LINCOLN'];
 
   let screen = 'TITLE'; // TITLE, SELECT, FIGHT, VICTORY
   let selected = 'SEARS';
@@ -677,6 +681,7 @@
   let fallingTools = [];
   let beefRain = null;
   let fatality = null;
+  let postFatality = null;
   let calloutText = null, calloutSub = null, calloutTicks = 0;
   let matchWinnerType = 'SEARS', matchLoserType = 'LIBERTY', victoryTicks = 0;
 
@@ -698,6 +703,15 @@
         punchDur: 24, crouchPunchDur: 22, jumpPunchDur: 24,
         kickDur: 28, sweepDur: 30, jumpKickDur: 26,
         projDur: 60, upperDur: 38
+      };
+    }
+    if (f.type === 'LINCOLN') {
+      return {
+        walkFwd: 2.15, walkBack: 1.75,
+        jumpVy: 11.7, jumpVx: 3.55, grav: 0.60,
+        punchDur: 20, crouchPunchDur: 18, jumpPunchDur: 22,
+        kickDur: 24, sweepDur: 26, jumpKickDur: 24,
+        projDur: 58, upperDur: 34
       };
     }
     return {
@@ -946,7 +960,7 @@
     selected = choice;
     screen = 'FIGHT';
     roundNum = 1;
-    const cpuChoice = choice === 'SEARS' ? 'LIBERTY' : 'SEARS';
+    const cpuChoice = choice === 'SEARS' ? 'LIBERTY' : choice === 'LIBERTY' ? 'LINCOLN' : 'SEARS';
     player = makeFighter(1, choice, true, 120, true);
     cpu = makeFighter(2, cpuChoice, false, 264, false);
     syncBgm(true);
@@ -963,6 +977,7 @@
     shockwaves = [];
     beefRain = null;
     fatality = null;
+    postFatality = null;
     slowMoTicks = 0;
     simTickAcc = 0;
     calloutText = null; calloutSub = null; calloutTicks = 0;
@@ -993,6 +1008,7 @@
     f.state = 'IDLE'; f.stateTicks = 0; f.moveDur = 0; f.hitConnected = false; f.projFired = false;
     f.stunTicks = 0; f.invulnTicks = 0; f.flashTicks = 0; f.blockFlash = 0;
     f.knockbackHit = false; f.stepTimer = 0; f.combo = 0; f.comboTicks = 0;
+    f.chairSeated = (f.type === 'LINCOLN');
   }
 
   resetCity();
@@ -1020,8 +1036,9 @@
     if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
     if (screen === 'TITLE') { handleTitleActivate(); return; }
     if (screen === 'SELECT') {
-      if (k === 'arrowleft' || k === 'a') { selected = 'SEARS'; playSfx('ui'); }
-      else if (k === 'arrowright' || k === 'd') { selected = 'LIBERTY'; playSfx('ui'); }
+      const idx = ROSTER.indexOf(selected);
+      if (k === 'arrowleft' || k === 'a') { selected = ROSTER[(idx + ROSTER.length - 1) % ROSTER.length]; playSfx('ui'); }
+      else if (k === 'arrowright' || k === 'd') { selected = ROSTER[(idx + 1) % ROSTER.length]; playSfx('ui'); }
       else if (k === 'enter' || k === ' ' || k === 'j' || k === 'z') startMatch(selected);
       return;
     }
@@ -1057,7 +1074,7 @@
     const cy = ((e.clientY - rect.top) / rect.height) * H;
     if (screen === 'SELECT') {
       if (cy > 180) { startMatch(selected); return; }
-      const pick = cx < W / 2 ? 'SEARS' : 'LIBERTY';
+      const pick = cx < W / 3 ? 'SEARS' : cx < (W * 2) / 3 ? 'LIBERTY' : 'LINCOLN';
       if (selected === pick) startMatch(pick);
       else { selected = pick; playSfx('ui'); }
     } else if (screen === 'VICTORY') {
@@ -1233,6 +1250,35 @@
       return;
     }
 
+    if (f.type === 'LINCOLN') {
+      if (isSuper) {
+        // "FOUR SCORE!" — launches a 3-obelisk glowing marble volley!
+        for (let i = 0; i < 3; i++) {
+          projectiles.push({
+            ownerId: f.id, type: 'LINCOLN', kind: 'WASHINGTON_OBELISK', isSuper: true,
+            x: f.x + dir * (44 - i * 32), y: 40 + i * 16, vx: dir * 6.0, vy: 0,
+            rx: 28, ry: 12, rot: 0, vrot: dir * 0.12,
+            dmg: 8, hits: 2, cd: 0, life: 135, anim: 0
+          });
+        }
+        banner = null; bannerSub = null;
+        return;
+      }
+      // Giant white marble Washington Monument obelisk!
+      projectiles.push({
+        ownerId: f.id, type: 'LINCOLN', kind: 'WASHINGTON_OBELISK', isSuper: false,
+        x: f.x + dir * 48, y: 46, vx: dir * 4.8, vy: 0,
+        rx: 26, ry: 12, rot: 0, vrot: dir * 0.14,
+        dmg: 11, hits: 1, cd: 0, life: 135, anim: 0
+      });
+      calloutText = 'WASHINGTON MONUMENT!';
+      calloutSub = '555 FEET OF MARBLE!';
+      calloutTicks = 48;
+      playVoice('washington');
+      spawnParticles(f.x + dir * 44, 46, 10, ['#FFFFFF','#DCE1EC','#A6ACB8'], 4.2, 3.6, 0.1, 3);
+      return;
+    }
+
     const speed = isSuper ? 5.8 : 4.4;
     projectiles.push({
       ownerId: f.id, type: f.type, kind: 'LIBERTY_FIRE', isSuper,
@@ -1340,7 +1386,8 @@
         if (inp.super && f.superMeter >= MAX_SUPER) { startSuper(f); return; }
         if (inp.special) { if (inp.up) startUpper(f); else startProj(f); return; }
       }
-      if (f.state === 'SPECIAL_PROJ' && !f.projFired && f.stateTicks >= 10) { f.projFired = true; spawnProjectile(f, false); }
+      const fireTick = (f.type === 'LINCOLN') ? 16 : 10;
+      if (f.state === 'SPECIAL_PROJ' && !f.projFired && f.stateTicks >= fireTick) { f.projFired = true; spawnProjectile(f, false); }
       if (f.state === 'SPECIAL_SUPER' && !f.projFired && f.stateTicks >= 10) { f.projFired = true; spawnProjectile(f, true); }
 
       if (f.state === 'SPECIAL_UPPER') {
@@ -1706,9 +1753,13 @@
       RAT_SWARM: 'NEW YORK RAT SWARM!',
       GARBAGE:   'GARBAGE BAG AVALANCHE!',
       PIZZA_SLICE: 'NEW YORK SLICE!',
-      LOU_REED:  'LOU REED: WALK ON THE WILD SIDE!'
+      LOU_REED:  'LOU REED: WALK ON THE WILD SIDE!',
+      EMANCIPATION: 'EMANCIPATION PROCLAMATION!',
+      CIVIL_WAR:    'THE CIVIL WAR!',
+      BOOTH:        'JOHN WILKES BOOTH!',
+      REFLECTING_POOL: 'REFLECTING POOL!'
     };
-    if (kind === 'AL_CAPONE' || kind === 'SKY_DECK') {
+    if (kind === 'AL_CAPONE' || kind === 'SKY_DECK' || kind === 'BOOTH' || kind === 'CIVIL_WAR') {
       const gap = Math.abs(cpu.x - player.x);
       if (gap < 150) {
         const push = (150 - gap) * 0.5;
@@ -1750,7 +1801,15 @@
       // PIZZA_SLICE
       sliceX: player.x + dir * 30, sliceY: 74, stuck: false, sliceRot: 0,
       // LOU_REED
-      louX: cpu.x - dir * 330, stab: 0, swell: 1, exploded: false, injected: false
+      louX: cpu.x - dir * 330, stab: 0, swell: 1, exploded: false, injected: false,
+      // EMANCIPATION
+      scrollY: 240, wrapped: false, squish: 1, burst: false,
+      // CIVIL_WAR
+      cwDist: 210, cwShots: [], cwGibbed: false,
+      // BOOTH
+      boothX: cpu.x - dir * 240, shotFired: false, headShot: false,
+      // REFLECTING_POOL
+      poolH: 0, cloneRise: 0, cloneX: cpu.x + dir * 36, poolGibbed: false
     };
     if (kind === 'RAT_SWARM') {
       for (let i = 0; i < 34; i++) {
@@ -1992,6 +2051,83 @@
         spawnParticles(tx, 50, 40, ['#2A2E38','#4A5060','#8892A8','#C8D0DC','#C81212'], 13, 12, 0.2, 5);
       }
       if (f.ticks > 104) f.stab = Math.max(0, f.stab - 0.1);
+    } else if (f.kind === 'EMANCIPATION') {
+      if (f.ticks < 34) {
+        f.scrollY = 240 - (f.ticks / 34) * 194;
+        if (f.ticks === 10) playSfx('fireball');
+      } else if (f.ticks < 96) {
+        f.wrapped = true;
+        f.scrollY = 46;
+        f.squish = Math.max(0.28, 1 - (f.ticks - 34) / 62 * 0.72);
+        if (f.ticks % 10 === 0) { playSfx('inflate'); triggerShake(3, 2); }
+      } else if (f.ticks === 96) {
+        f.burst = true;
+        triggerShake(24, 8);
+        triggerFatalityImpact(tx, 46, '#FFE866');
+        damageBuildings(tx, 100);
+        playSfx('splat'); playSfx('ko'); playSfx('crumble');
+        spawnParticles(tx, 46, 56, ['#C81212','#FF2626','#8A0A0A','#FFEE55','#F5E6C4'], 12, 11, 0.18, 4);
+      }
+    } else if (f.kind === 'CIVIL_WAR') {
+      if (f.ticks < 28) {
+        f.cwDist = Math.max(110, 210 - f.ticks * 3.8);
+      } else if (f.ticks <= 102) {
+        if (f.ticks % 6 === 0) {
+          playSfx('tommy');
+          triggerShake(3, 2);
+          const isCannon = (f.ticks % 18 === 0);
+          if (isCannon) playSfx('car_boom');
+          [-1, 1].forEach(side => {
+            const sx0 = tx + side * f.cwDist;
+            const by = isCannon ? 34 : (28 + Math.random() * 52);
+            f.cwShots.push({ x: sx0 - side * 14, y: by, vx: -side * (isCannon ? 12 : 16), cannon: isCannon });
+            cpu.flashTicks = 1;
+            spawnParticles(tx + side * 10, by, isCannon ? 12 : 5, ['#FFFFFF','#FFEE55','#FF4422','#C81212'], 7, 6, 0.16, isCannon ? 4 : 3);
+          });
+        }
+      } else if (f.ticks === 104) {
+        f.cwGibbed = true;
+        triggerShake(24, 8);
+        triggerFatalityImpact(tx, 42, '#FF3333');
+        damageBuildings(tx, 110);
+        playSfx('splat'); playSfx('ko'); playSfx('crumble');
+        spawnParticles(tx, 42, 60, ['#C81212','#FF2626','#8A0A0A','#FFEE55','#FFFFFF'], 13, 11, 0.18, 5);
+      }
+      f.cwShots.forEach(b => { b.x += b.vx; });
+      f.cwShots = f.cwShots.filter(b => Math.abs(b.x - tx) > 8);
+    } else if (f.kind === 'BOOTH') {
+      const stopX = tx - f.dir * 66;
+      if (f.ticks < 58) {
+        const d = stopX - f.boothX;
+        if (Math.abs(d) > 4.2) f.boothX += Math.sign(d) * 4.2; else f.boothX = stopX;
+      } else if (f.ticks === 72) {
+        f.shotFired = true;
+        f.headShot = true;
+        cpu.flashTicks = 1;
+        triggerShake(18, 7);
+        triggerFatalityImpact(tx, 86, '#FF2222');
+        playSfx('car_boom'); playSfx('splat'); playSfx('ko');
+        spawnParticles(tx + f.dir * 6, 86, 48, ['#FF1A1A','#C81212','#8A0A0A','#FFEE55','#FFFFFF'], 11, 10, 0.18, 4);
+      }
+    } else if (f.kind === 'REFLECTING_POOL') {
+      if (f.ticks < 30) {
+        f.poolH = (f.ticks / 30) * 108;
+        if (f.ticks === 8) playSfx('super');
+      } else if (f.ticks < 78) {
+        f.poolH = 108;
+        f.cloneRise = Math.min(1, (f.ticks - 30) / 30);
+        f.cloneX = (cpu.x + f.dir * 38) - Math.max(0, (f.ticks - 56) / 22) * (f.dir * 34);
+        if (f.ticks % 8 === 0) spawnParticles(tx, 20, 6, ['#66F0FF','#B8F8FF','#FFFFFF'], 6, 7, 0.18, 3);
+      } else if (f.ticks === 78) {
+        f.poolGibbed = true;
+        triggerShake(24, 8);
+        triggerFatalityImpact(tx, 46, '#44D8FF');
+        damageBuildings(tx, 100);
+        playSfx('splat'); playSfx('ko');
+        spawnParticles(tx, 44, 52, ['#C81212','#FF2626','#8A0A0A','#66F0FF','#FFFFFF'], 12, 11, 0.18, 4);
+      } else if (f.ticks > 96) {
+        f.poolH = Math.max(0, f.poolH - 3.5);
+      }
     }
 
     if (f.ticks === 112) {
@@ -2007,6 +2143,7 @@
       cpu.hp = 0;
       cpu.flashTicks = 0;
       player.flashTicks = 0;
+      postFatality = { ...f };
       fatality = null;
       resolveRoundEnd(false);
     }
@@ -2087,13 +2224,23 @@
 
     if (roundPhase === 'INTRO') {
       phaseTicks--;
+      if (phaseTicks === 42) {
+        [player, cpu].forEach(f => {
+          if (f.chairSeated) {
+            f.chairSeated = false;
+            playSfx('crumble');
+            triggerShake(6, 2);
+            spawnParticles(f.x, 22, 24, ['#FFFFFF','#DCE1EC','#A6ACB8','#787E8C'], 7, 7, 0.18, 4);
+          }
+        });
+      }
       if (phaseTicks === 30) { banner = 'FIGHT!'; bannerSub = null; playSfx('bell'); playVoice('fight'); }
       else if (phaseTicks <= 0) { roundPhase = 'FIGHTING'; banner = null; bannerSub = null; }
       return;
     }
     if (roundPhase === 'FINISH_HIM') {
       phaseTicks--;
-      // Let player walk around freely while choosing one of the 4 Chicago Fatalities!
+      // Let player walk around freely while choosing one of the 4 Fatalities!
       const pSpd = getFighterStats(player).walkFwd;
       if (pInp.left) { player.x -= pSpd; player.state = 'WALK_BACK'; }
       else if (pInp.right) { player.x += pSpd; player.state = 'WALK_FWD'; }
@@ -2103,11 +2250,12 @@
       cpu.state = 'DIZZY';
 
       const libF = player.type === 'LIBERTY';
+      const linF = player.type === 'LINCOLN';
       if (finishLock > 0) { finishLock--; return; }
-      if (pInp.punch)   { startFatality(libF ? 'RAT_SWARM' : 'DEEP_DISH'); return; }
-      if (pInp.kick)    { startFatality(libF ? 'GARBAGE' : 'SKY_DECK'); return; }
-      if (pInp.special) { startFatality(libF ? 'PIZZA_SLICE' : 'CTA_TRAIN'); return; }
-      if (pInp.super)   { startFatality(libF ? 'LOU_REED' : 'AL_CAPONE'); return; }
+      if (pInp.punch)   { startFatality(linF ? 'EMANCIPATION' : libF ? 'RAT_SWARM' : 'DEEP_DISH'); return; }
+      if (pInp.kick)    { startFatality(linF ? 'CIVIL_WAR' : libF ? 'GARBAGE' : 'SKY_DECK'); return; }
+      if (pInp.special) { startFatality(linF ? 'BOOTH' : libF ? 'PIZZA_SLICE' : 'CTA_TRAIN'); return; }
+      if (pInp.super)   { startFatality(linF ? 'REFLECTING_POOL' : libF ? 'LOU_REED' : 'AL_CAPONE'); return; }
 
       if (phaseTicks <= 0) {
         cpu.hp = 0;
@@ -2163,7 +2311,7 @@
           screen = 'VICTORY';
           syncBgm(false);
           playSfx('bell');
-          playVoice(matchWinnerType === 'SEARS' ? 'sears_wins' : 'liberty_wins');
+          playVoice(matchWinnerType === 'SEARS' ? 'sears_wins' : matchWinnerType === 'LINCOLN' ? 'lincoln_wins' : 'liberty_wins');
         } else {
           roundNum++; startRound();
         }
@@ -2369,7 +2517,8 @@
     let winner = null;
     clearVoiceQueue();
     if (player.hp > cpu.hp) {
-      player.roundsWon++; player.state = 'VICTORY'; cpu.state = 'DEFEAT';
+      player.roundsWon++; player.state = 'VICTORY';
+      cpu.state = (postFatality && postFatality.kind === 'PIZZA_SLICE') ? 'HITSTUN' : 'DEFEAT';
       winner = player;
       const perf = player.hp >= MAX_HP;
       banner = timeout ? 'TIME OVER' : perf ? 'PERFECT!' : MONUMENTS[player.type].short + ' WINS!';
@@ -2757,6 +2906,142 @@
     }
   }
 
+  function drawLincoln(f, ax, ay, right, flash, s = 2) {
+    // All-white carved marble Lincoln Memorial palette
+    const dark  = flash ? '#FFFFFF' : '#9AA2B2';
+    const mid   = flash ? '#FFFFFF' : '#D4DBE8';
+    const light = flash ? '#FFFFFF' : '#F2F5FB';
+    const hi    = '#FFFFFF';
+    const out   = '#121520';
+
+    if (f.state === 'KNOCKDOWN' || f.state === 'DEFEAT') {
+      mRectS(ax, ay, -26, -13, 52, 13, right, out, s);
+      mRectS(ax, ay, -25, -12, 50, 11, right, mid, s);
+      mRectS(ax, ay, -24, -12, 34, 4, right, light, s);
+      mRectS(ax, ay, 18, -11, 10, 9, right, hi, s);
+      mRectS(ax, ay, 24, -10, 3, 2, right, out, s);
+      return;
+    }
+
+    // Seated on grand white marble Memorial throne during INTRO until he stands up & chair crumbles!
+    if (f.chairSeated && roundPhase === 'INTRO') {
+      // Marble pedestal & fluted throne back
+      oBoxS(ax, ay, -18, -56, 36, 46, right, mid, s);
+      mRectS(ax, ay, -16, -54, 10, 42, right, light, s);
+      mRectS(ax, ay, -18, -56, 36, 3, right, hi, s);
+      // Seated Lincoln body & beard
+      oBoxS(ax, ay, -11, -50, 22, 13, right, light, s);
+      mRectS(ax, ay, -8, -48, 16, 4, right, hi, s);
+      mRectS(ax, ay, -5, -42, 12, 5, right, dark, s); // sculpted beard
+      mRectS(ax, ay, -4, -46, 3, 2, right, out, s); mRectS(ax, ay, 3, -46, 3, 2, right, out, s);
+      // Coat torso & lap
+      oBoxS(ax, ay, -13, -37, 26, 21, right, light, s);
+      mRectS(ax, ay, -11, -35, 10, 18, right, hi, s);
+      // Seated knees & legs
+      oBoxS(ax, ay, -12, -19, 10, 19, right, mid, s);
+      oBoxS(ax, ay, 2, -19, 10, 19, right, light, s);
+      // Marble throne armrests with resting hands!
+      oBoxS(ax, ay, -19, -28, 10, 28, right, light, s);
+      oBoxS(ax, ay, 9, -28, 10, 28, right, hi, s);
+      mRectS(ax, ay, -17, -30, 7, 4, right, hi, s);
+      mRectS(ax, ay, 10, -30, 7, 4, right, hi, s);
+      return;
+    }
+
+    const isWalk = (f.state === 'WALK_FWD' || f.state === 'WALK_BACK');
+    const wp = isWalk ? (((tick / 5) | 0) & 3) : 0;
+    const bob = f.state === 'IDLE' ? (((tick / 10) | 0) & 1 ? -1 : 0) : isWalk ? ((wp & 1) ? -1 : 0) : 0;
+    const drop = isCrouching(f) ? 10 : 0;
+    const rec = f.state === 'HITSTUN' ? -4 : isBlocking(f) ? -2 : 0;
+    const ox = ax + (right ? rec : -rec) * s, oy = ay + (bob + drop) * s;
+    const ext = isAttacking(f) ? strikeCurve(f.stateTicks, f.moveDur) : 0;
+
+    // Marble legs
+    const legH = isCrouching(f) ? 7 : 12;
+    const lx = wp === 1 ? -11 : wp === 3 ? -5 : -9;
+    oBoxS(ox, ay, lx, -legH, 7, legH, right, dark, s);
+    mRectS(ox, ay, lx + 1, -legH + 1, 3, legH - 2, right, mid, s);
+
+    if (f.state === 'KICK' || f.state === 'JUMP_KICK') {
+      const kLen = Math.round(14 + ext * 26);
+      const ky = f.state === 'JUMP_KICK' ? -18 : -24;
+      oBoxS(ox, oy, 3, ky, kLen, 7, right, light, s);
+      mRectS(ox, oy, 5, ky + 1, Math.max(4, kLen - 4), 2, right, hi, s);
+      oBoxS(ox, oy, 3 + kLen - 4, ky - 1, 8, 9, right, hi, s);
+    } else if (f.state === 'SWEEP') {
+      const kLen = Math.round(14 + ext * 28);
+      oBoxS(ox, ay, 2, -8, kLen, 7, right, light, s);
+      mRectS(ox, ay, 4, -7, Math.max(4, kLen - 4), 2, right, hi, s);
+      oBoxS(ox, ay, 2 + kLen - 4, -9, 8, 8, right, hi, s);
+    } else {
+      const rx = wp === 1 ? 5 : wp === 3 ? 1 : 3;
+      oBoxS(ox, ay, rx, -legH, 7, legH, right, mid, s);
+      mRectS(ox, ay, rx + 2, -legH + 1, 3, legH - 2, right, light, s);
+    }
+
+    // Arms behind torso (PUNCH, SPECIAL_PROJ obelisk windup/throw, SPECIAL_UPPER, SPECIAL_SUPER, VICTORY, idle)
+    if (f.state === 'PUNCH' || f.state === 'CROUCH_PUNCH' || f.state === 'JUMP_PUNCH') {
+      const armY = f.state === 'CROUCH_PUNCH' ? -24 : -35;
+      const reach = Math.round(12 + ext * 24);
+      oBoxS(ox, oy, 4, armY, reach, 7, right, light, s);
+      mRectS(ox, oy, 6, armY + 1, Math.max(4, reach - 4), 2, right, hi, s);
+      oBoxS(ox, oy, 4 + reach - 2, armY - 2, 9, 10, right, hi, s);
+    } else if (f.state === 'SPECIAL_PROJ') {
+      // Windup holding Washington Monument obelisk behind shoulder, then hurling forward!
+      if (f.stateTicks < 16) {
+        oBoxS(ox, oy, -18, -42, 10, 8, right, light, s);
+        // Obelisk held cocked back at an angle!
+        oBoxS(ox, oy, -28, -54, 18, 6, right, hi, s);
+        mRectS(ox, oy, -31, -53, 4, 4, right, light, s);
+      } else {
+        oBoxS(ox, oy, 6, -37, 18, 7, right, light, s);
+        oBoxS(ox, oy, 20, -39, 7, 10, right, hi, s);
+      }
+    } else if (f.state === 'SPECIAL_UPPER') {
+      oBoxS(ox, oy, 4, -64, 7, 28, right, light, s);
+      oBoxS(ox, oy, 3, -70, 9, 9, right, hi, s);
+    } else if (f.state === 'SPECIAL_SUPER' || f.state === 'VICTORY') {
+      oBoxS(ox, oy, -18, -56, 7, 22, right, light, s);
+      oBoxS(ox, oy, 11, -56, 7, 22, right, hi, s);
+    } else if (!isBlocking(f)) {
+      const fb = (((tick / 10) | 0) & 1);
+      oBoxS(ox, oy, -16, -35 + fb, 6, 15, right, mid, s);
+      oBoxS(ox, oy, 9, -35 - fb, 6, 15, right, light, s);
+      mRectS(ox, oy, 10, -23 - fb, 5, 4, right, hi, s);
+    }
+
+    // All-white marble frock coat torso
+    const topY = isCrouching(f) ? -34 : -42;
+    oBoxS(ox, oy, -12, topY, 24, isCrouching(f) ? 22 : 30, right, light, s);
+    mRectS(ox, oy, -11, topY + 1, 8, isCrouching(f) ? 20 : 28, right, mid, s);
+    mRectS(ox, oy, 4, topY + 1, 7, isCrouching(f) ? 20 : 28, right, hi, s);
+    // Coat lapels & bow tie
+    mRectS(ox, oy, -3, topY + 1, 6, 8, right, dark, s);
+    mRectS(ox, oy, -4, topY + 1, 8, 2, right, mid, s);
+
+    // Sculpted white marble Lincoln head + beard + deep-set eyes
+    const headY = topY - 15;
+    oBoxS(ox, oy, -9, headY, 18, 15, right, light, s);
+    mRectS(ox, oy, -8, headY + 1, 14, 4, right, mid, s); // sculpted hair crown
+    mRectS(ox, oy, -10, headY + 2, 3, 7, right, dark, s); // side locks
+    mRectS(ox, oy, -6, headY + 10, 13, 5, right, mid, s); // iconic chin beard!
+    mRectS(ox, oy, -4, headY + 12, 9, 3, right, dark, s);
+    if ((f.state === 'HITSTUN' || f.flashTicks > 0) && !flash) {
+      mRectS(ox, oy, -4, headY + 6, 3, 2, right, out, s);
+      mRectS(ox, oy, 3, headY + 6, 3, 2, right, out, s);
+      mRectS(ox, oy, -2, headY + 10, 6, 2, right, out, s);
+    } else {
+      mRectS(ox, oy, -3, headY + 6, 2, 2, right, out, s);
+      mRectS(ox, oy, 4, headY + 6, 2, 2, right, out, s);
+      mRectS(ox, oy, -4, headY + 5, 10, 1, right, dark, s); // noble brow
+    }
+
+    if (isBlocking(f)) {
+      oBoxS(ox, oy, 7, -44, 6, 24, right, hi, s);
+      mRectS(ox, oy, 8, -42, 3, 20, right, light, s);
+    }
+  }
+
   function drawFighter(f, sx, sy, scale = 2) {
     const invulnBlink = f.invulnTicks > 0 && ((f.invulnTicks >> 1) & 1) && f.state !== 'SPECIAL_UPPER';
     // Classic MK dizzy wobble during FINISH HIM!
@@ -2777,11 +3062,12 @@
     ctx.fill();
 
     if (f.superMeter >= MAX_SUPER && ((tick >> 2) & 1) === 0) {
-      ctx.fillStyle = f.type === 'SEARS' ? 'rgba(92,225,230,0.45)' : 'rgba(255,155,46,0.45)';
+      ctx.fillStyle = f.type === 'SEARS' ? 'rgba(92,225,230,0.45)' : f.type === 'LINCOLN' ? 'rgba(255,255,255,0.45)' : 'rgba(255,155,46,0.45)';
       ctx.beginPath(); ctx.ellipse(ax, gy + 1, 19 * scale, 3 * scale, 0, 0, Math.PI * 2); ctx.fill();
     }
 
     if (f.type === 'SEARS') drawSears(f, ax, ay, right, flash, scale);
+    else if (f.type === 'LINCOLN') drawLincoln(f, ax, ay, right, flash, scale);
     else drawLiberty(f, ax, ay, right, flash, scale);
 
     // Circling dizzy stars during FINISH HIM!
@@ -3456,7 +3742,10 @@
         rect(18, 42, W - 36, 48, 'rgba(18,4,8,0.92)');
         ctx.strokeStyle = fl ? '#FF2A2A' : '#FFD844'; ctx.lineWidth = 2; ctx.strokeRect(18.5, 42.5, W - 37, 47);
         pxText(banner, W / 2, 62, fl ? '#FF3333' : '#FFEE55', 18, 'center');
-        if (player.type === 'LIBERTY') {
+        if (player.type === 'LINCOLN') {
+          pxText('[P] EMANCIPATION      [K] THE CIVIL WAR', W / 2, 75, '#FFFFFF', 7, 'center');
+          pxText('[SP] WILKES BOOTH     [SUP] REFLECTING POOL', W / 2, 84, '#66F0FF', 7, 'center');
+        } else if (player.type === 'LIBERTY') {
           pxText('[P] NYC RAT SWARM     [K] GARBAGE AVALANCHE', W / 2, 75, '#FFFFFF', 7, 'center');
           pxText('[SP] NEW YORK SLICE   [SUP] LOU REED', W / 2, 84, '#66F0FF', 7, 'center');
         } else {
@@ -3822,26 +4111,26 @@
       rect(0, 0, W, H, '#100E24');
       for (let y = 0; y < H; y += 8) rect(0, y, W, 1, '#1C193D');
       for (let x = 0; x < W; x += 8) rect(x, 0, 1, H, '#1C193D');
-      pxText('SELECT YOUR MONUMENT', W/2, 22, '#FFDD44', 14, 'center');
-      pxText('SEARS TOWER VS STATUE OF LIBERTY', W/2, 35, '#88F0FF', 8, 'center');
+      pxText('SELECT YOUR MONUMENT', W/2, 20, '#FFDD44', 14, 'center');
+      pxText('SEARS  -  LIBERTY  -  LINCOLN', W/2, 33, '#88F0FF', 8, 'center');
 
-      [['SEARS', 22], ['LIBERTY', 202]].forEach(([id, cx]) => {
+      [['SEARS', 14], ['LIBERTY', 134], ['LINCOLN', 254]].forEach(([id, cx]) => {
         const sel = selected === id;
-        rect(cx, 44, 160, 128, sel ? '#1E2448' : '#14162B');
+        rect(cx, 44, 116, 128, sel ? '#1E2448' : '#14162B');
         ctx.strokeStyle = sel ? (((tick >> 2) & 1) ? '#FFEE55' : MONUMENTS[id].accent) : '#424B6B';
         ctx.lineWidth = sel ? 2 : 1;
-        ctx.strokeRect(cx + 0.5, 44.5, 159, 127);
-        const f = makeFighter(1, id, true, cx + 80, id === 'SEARS');
-        f.y = GROUND_Y - 138;
-        drawFighter(f, 0, 0, 1.35);
-        pxText(sel ? 'P1' : 'CPU', cx + 8, 56, sel ? '#FFEE55' : '#FF6666', 9, 'left');
-        pxText(MONUMENTS[id].name, cx + 80, 149, '#FFFFFF', 8, 'center');
-        pxText(MONUMENTS[id].origin, cx + 80, 159, MONUMENTS[id].accent, 7, 'center');
-        pxText('SP: ' + MONUMENTS[id].special, cx + 80, 168, '#B8C4DC', 7, 'center');
+        ctx.strokeRect(cx + 0.5, 44.5, 115, 127);
+        const f = makeFighter(1, id, true, cx + 58, id !== 'LIBERTY');
+        f.y = GROUND_Y - 134;
+        drawFighter(f, 0, 0, 1.15);
+        pxText(sel ? 'P1' : 'CPU', cx + 6, 55, sel ? '#FFEE55' : '#FF6666', 8, 'left');
+        pxText(MONUMENTS[id].short, cx + 58, 148, '#FFFFFF', 8, 'center');
+        pxText(MONUMENTS[id].origin, cx + 58, 158, MONUMENTS[id].accent, 6, 'center');
+        pxText('SP: ' + (id === 'LINCOLN' ? 'OBELISK' : MONUMENTS[id].special), cx + 58, 167, '#B8C4DC', 6, 'center');
       });
 
-      rect(70, 184, 244, 20, '#1E2244');
-      ctx.strokeStyle = '#FFDD44'; ctx.lineWidth = 1; ctx.strokeRect(70.5, 184.5, 243, 19);
+      rect(60, 184, 264, 20, '#1E2244');
+      ctx.strokeStyle = '#FFDD44'; ctx.lineWidth = 1; ctx.strokeRect(60.5, 184.5, 263, 19);
       pxText('CLICK CARD TO PICK - CLICK AGAIN TO FIGHT!', W/2, 197, '#FFFFFF', 8, 'center');
       return;
     }
@@ -4026,6 +4315,50 @@
           rect(x + 60, y + 10 - sy, 8, 5, 'rgba(130,135,150,0.6)');
           rect(x + 22, y + 22 - sy, 6, 4, 'rgba(130,135,150,0.5)');
         }
+      } else if (type === 'LINCOLN') {
+        const w = '#F4F4EE', hi = '#FFFFFF', sh = '#B8BAC4', dk = '#7A7E8C', k = '#0A0B12';
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x, y, size, size); ctx.clip();
+        if (!hurt) {
+          // Intact White-Marble Lincoln Portrait
+          rect(x + 14, y + 66, 68, 30, w);
+          rect(x + 14, y + 66, 8, 30, sh); rect(x + 74, y + 66, 8, 30, sh);
+          rect(x + 36, y + 66, 24, 24, sh); // coat lapels
+          rect(x + 42, y + 68, 12, 20, hi); // shirt
+          rect(x + 44, y + 71, 8, 4, dk);   // bow tie
+          rect(x + 30, y + 14, 36, 52, w);  // marble head
+          rect(x + 28, y + 10, 40, 14, sh); // sculpted hair
+          rect(x + 34, y + 12, 26, 8, hi);
+          rect(x + 30, y + 40, 36, 26, sh); // beard
+          rect(x + 34, y + 42, 28, 20, w);
+          rect(x + 34, y + 28, 10, 3, dk); rect(x + 52, y + 28, 10, 3, dk); // brows
+          rect(x + 37, y + 32, 4, 4, k); rect(x + 55, y + 32, 4, 4, k);     // eyes
+          rect(x + 46, y + 31, 4, 10, sh); // nose
+          rect(x + 41, y + 44, 14, 2, dk); // solemn mouth
+        } else {
+          // Beat-up / Cracked Marble Lincoln Portrait
+          const red = '#C4202B', darkRed = '#7A1219';
+          rect(x + 14, y + 66, 68, 30, sh);
+          rect(x + 36, y + 66, 24, 24, dk);
+          rect(x + 30, y + 16, 36, 50, sh);
+          rect(x + 28, y + 12, 40, 12, dk);
+          // Chipped crown of head + jagged marble crack
+          rect(x + 54, y + 10, 16, 12, '#180B12');
+          rect(x + 45, y + 18, 3, 22, k);
+          rect(x + 48, y + 34, 3, 14, k);
+          // Bruised/swollen eye & wincing eye
+          rect(x + 34, y + 30, 12, 8, '#542034');
+          rect(x + 36, y + 33, 8, 2, k);
+          rect(x + 52, y + 32, 10, 5, k);
+          rect(x + 54, y + 34, 4, 2, hi);
+          // Red marble chips & blood trickle
+          rect(x + 44, y + 40, 5, 6, red);
+          rect(x + 47, y + 45, 3, 10, darkRed);
+          rect(x + 40, y + 48, 14, 4, k);
+          const sm = (tick >> 2) % 8;
+          rect(x + 58, y + 14 - sm, 7, 5, 'rgba(150,155,168,0.65)');
+        }
+        ctx.restore();
       } else {
         // STATUE OF LIBERTY Portrait (Intact Winner vs Beat-Up SF2 Hurt Loser Face!)
         if (!hurt) {
@@ -4095,9 +4428,13 @@
       ctx.strokeStyle = '#FFD844'; ctx.lineWidth = 1; ctx.strokeRect(22.5, 148.5, W - 45, 41);
       const quote1 = matchWinnerType === 'SEARS'
         ? '"YOU MUST DEFEAT MY CRAFTSMAN'
+        : matchWinnerType === 'LINCOLN'
+        ? '"FOUR SCORE AND SEVEN YEARS AGO,'
         : '"GIVE ME YOUR TIRED, YOUR POOR...';
       const quote2 = matchWinnerType === 'SEARS'
         ? 'WARRANTY TO STAND A CHANCE!"'
+        : matchWinnerType === 'LINCOLN'
+        ? 'I CHOSE TO THROW THESE HANDS!"'
         : 'AND YOUR BROKEN ANTENNAS!"';
       pxText(quote1, W / 2, 165, '#FFFFFF', 9, 'center');
       pxText(quote2, W / 2, 179, '#FFEE55', 9, 'center');
@@ -4297,31 +4634,37 @@
 
     function drawSmooshedPuddle(cx) {
       const x = (cx + sx) | 0, gy = GROUND_Y + sy;
-      // Smooshed red mist & green verdigris statue puddle on the asphalt!
+      // Smooshed red mist & monument debris puddle on the asphalt!
       ctx.fillStyle = '#9E1010';
       ctx.beginPath(); ctx.ellipse(x, gy + 1, 46, 7, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#D92218';
       ctx.beginPath(); ctx.ellipse(x - 6, gy, 34, 5, 0, 0, Math.PI * 2); ctx.fill();
-      const steel = cpu.type === 'SEARS';
-      rect(x - 28, gy - 5, 12, 6, steel ? '#2A2E38' : '#1B5E4B');
-      rect(x - 8, gy - 6, 16, 7, steel ? '#4A5060' : '#38987A');
-      rect(x + 14, gy - 5, 11, 5, steel ? '#8892A8' : '#6ED4AE');
-      rect(x - 20, gy - 8, 6, 4, steel ? '#C8D0DC' : '#A2F5D6'); // broken shard!
-      rect(x + 4, gy - 9, 5, 5, steel ? '#FFEE55' : '#EB4C1C');  // ember / antenna light
+      const steel = cpu.type === 'SEARS', marble = cpu.type === 'LINCOLN';
+      rect(x - 28, gy - 5, 12, 6, marble ? '#B8BAC4' : steel ? '#2A2E38' : '#1B5E4B');
+      rect(x - 8, gy - 6, 16, 7, marble ? '#F4F4EE' : steel ? '#4A5060' : '#38987A');
+      rect(x + 14, gy - 5, 11, 5, marble ? '#DCDCE6' : steel ? '#8892A8' : '#6ED4AE');
+      rect(x - 20, gy - 8, 6, 4, marble ? '#FFFFFF' : steel ? '#C8D0DC' : '#A2F5D6'); // broken shard!
+      rect(x + 4, gy - 9, 5, 5, marble ? '#7A7E8C' : steel ? '#FFEE55' : '#EB4C1C');  // emblem / shard
     }
 
+    const activeFat = fatality || (roundPhase === 'ROUND_END' ? postFatality : null);
+
     // Hide CPU normally if smooshed/sliced/shattered by a Fatality!
-    const hideCpu = fatality && (
-      (fatality.kind === 'DEEP_DISH' && fatality.smooshed) ||
-      (fatality.kind === 'SKY_DECK' && fatality.sliced) ||
-      (fatality.kind === 'CTA_TRAIN' && fatality.smooshed) ||
-      (fatality.kind === 'AL_CAPONE' && fatality.shattered) ||
-      (fatality.kind === 'RAT_SWARM' && fatality.devoured) ||
-      (fatality.kind === 'GARBAGE' && fatality.smooshed) ||
-      (fatality.kind === 'LOU_REED' && fatality.exploded)
+    const hideCpu = activeFat && (
+      (activeFat.kind === 'DEEP_DISH' && activeFat.smooshed) ||
+      (activeFat.kind === 'SKY_DECK' && activeFat.sliced) ||
+      (activeFat.kind === 'CTA_TRAIN' && activeFat.smooshed) ||
+      (activeFat.kind === 'AL_CAPONE' && activeFat.shattered) ||
+      (activeFat.kind === 'RAT_SWARM' && activeFat.devoured) ||
+      (activeFat.kind === 'GARBAGE' && activeFat.smooshed) ||
+      (activeFat.kind === 'LOU_REED' && activeFat.exploded) ||
+      (activeFat.kind === 'EMANCIPATION' && activeFat.burst) ||
+      (activeFat.kind === 'CIVIL_WAR' && activeFat.cwGibbed) ||
+      (activeFat.kind === 'BOOTH' && activeFat.headShot) ||
+      (activeFat.kind === 'REFLECTING_POOL' && activeFat.poolGibbed)
     );
     function drawCpuFx() {
-      const f = fatality;
+      const f = activeFat;
       if (f && f.kind === 'LOU_REED' && f.swell > 1) {
         const cx0 = (cpu.x + sx) | 0, gy0 = GROUND_Y + sy;
         const j = (f.ticks & 1) ? 1 : -1;
@@ -4373,10 +4716,13 @@
       rect(x + 2, y - 4, 4, 1, hi);
     }
 
-    function drawPizzaSlice(px, py, d) {
+    function drawPizzaSlice(px, py, d, stuck) {
       ctx.save();
       ctx.translate(px | 0, py | 0);
       ctx.scale(d, 1);
+      if (stuck) {
+        ctx.beginPath(); ctx.rect(-40, -34, 42, 68); ctx.clip();
+      }
       ctx.fillStyle = '#0A0B12';
       ctx.beginPath(); ctx.moveTo(36, 0); ctx.lineTo(-27, -25); ctx.lineTo(-27, 25); ctx.closePath(); ctx.fill();
       rect(-33, -25, 10, 50, '#0A0B12');
@@ -4392,6 +4738,10 @@
         rect(ex - 3, ey - 3, 2, 2, '#E85A3C');
       });
       rect(-8, 19, 3, 8, '#F2B531'); rect(8, 8, 3, 9, '#F2B531'); // dripping cheese
+      if (stuck) {
+        rect(-2, -16, 4, 32, '#4A0606');
+        rect(-1, -13, 2, 26, '#D92218');
+      }
       ctx.restore();
     }
 
@@ -4420,14 +4770,38 @@
       ctx.restore();
     }
 
-    // Render Active Fatality Cinematic!
-    if (roundPhase === 'FATALITY' && fatality) {
-      const f = fatality;
+    function drawBooth(x, d, shotFired, ticks) {
+      const px = (x + sx) | 0, gy = GROUND_Y + sy;
+      ctx.save(); ctx.translate(px, gy); ctx.scale(1.6, 1.6); ctx.translate(-px, -gy);
+      const R = (ox, oy, w, h, c) => rect(d > 0 ? px + ox : px - ox - w, gy - oy - h, w, h, c);
+      const walking = ticks < 58;
+      const step = walking ? ((ticks >> 2) & 1) : 0;
+      R(-6, 0, 5, 18 - step, '#181820'); R(1, step, 5, 18 - step, '#181820');
+      R(-7, 0, 7, 3, '#0A0A0E'); R(1, step, 7, 3, '#0A0A0E');
+      R(-8, 18, 16, 18, '#14141C'); R(-2, 24, 4, 11, '#EAE6DC'); // frock coat + shirt
+      R(-5, 36, 10, 10, '#E8C4A8');                              // face
+      R(-3, 39, 5, 2, '#1A1412');                                // mustache
+      R(-8, 45, 16, 2, '#0A0A0E'); R(-6, 47, 12, 9, '#12121A');  // top hat
+      R(-6, 47, 12, 2, '#5E1A1A');
+      const aim = ticks >= 52 ? 1 : 0;
+      R(6, 29 + aim * 3, 12, 4, '#14141C'); R(17, 29 + aim * 3, 4, 4, '#E8C4A8');
+      R(20, 31 + aim * 3, 7, 3, '#383E4A'); R(19, 29 + aim * 3, 3, 3, '#6E3B1A'); // derringer
+      if (shotFired && ticks >= 72 && ticks <= 82) {
+        R(27, 29 + aim * 3, 9, 7, '#FF8818');
+        R(28, 30 + aim * 3, 5, 5, '#FFEE55');
+        R(29, 31 + aim * 3, 3, 3, '#FFFFFF');
+      }
+      ctx.restore();
+    }
+
+    // Render Active Fatality Cinematic (and preserve final state in ROUND_END)!
+    if ((roundPhase === 'FATALITY' || (roundPhase === 'ROUND_END' && postFatality)) && activeFat) {
+      const f = activeFat;
       const cx = (cpu.x + sx) | 0, gy = GROUND_Y + sy;
       if (f.kind === 'DEEP_DISH') {
         if (f.smooshed) drawSmooshedPuddle(cpu.x);
         else {
-          // Growing ominous shadow under Statue of Liberty!
+          // Growing ominous shadow under victim!
           const shad = Math.min(54, 16 + f.ticks * 1.1);
           ctx.fillStyle = 'rgba(0,0,0,0.55)';
           ctx.beginPath(); ctx.ellipse(cx, gy + 2, shad, 7, 0, 0, Math.PI * 2); ctx.fill();
@@ -4435,64 +4809,70 @@
         drawDeepDishPizza(cx, gy - f.pizzaY);
       } else if (f.kind === 'SKY_DECK') {
         if (f.sliced) {
-          // 1. Lower half of Statue of Liberty standing smoking on the street!
+          // 1. Lower half standing smoking on the street!
           ctx.save();
           ctx.beginPath();
           ctx.rect(cx - 80, gy - 46, 160, 70);
           ctx.clip();
           drawFighter(cpu, sx, sy, 2);
           ctx.restore();
-          // Glowing red-hot slice edge across her waist!
+          // Glowing red-hot slice edge across waist!
           rect(cx - 24, gy - 47, 48, 3, '#FF2A2A');
           rect(cx - 20, gy - 46, 40, 2, '#FFEE55');
-          // 2. Top half (crown, grimacing face, torch & shoulders) spinning & flying off!
-          ctx.save();
-          ctx.translate((f.topX + sx) | 0, (gy - f.topY - 26) | 0);
-          ctx.rotate(f.topRot);
-          ctx.beginPath();
-          ctx.rect(-70, -86, 140, 68);
-          ctx.clip();
-          const fakeTop = { ...cpu, x: 0, y: -26, state: 'HITSTUN', flashTicks: 0, invulnTicks: 0 };
-          drawLiberty(fakeTop, 0, 42, cpu.facingRight, false, 2);
-          ctx.restore();
+          // 2. Top half spinning & flying off (during fatality)!
+          if (roundPhase === 'FATALITY') {
+            ctx.save();
+            ctx.translate((f.topX + sx) | 0, (gy - f.topY - 26) | 0);
+            ctx.rotate(f.topRot);
+            ctx.beginPath();
+            ctx.rect(-70, -86, 140, 68);
+            ctx.clip();
+            const fakeTop = { ...cpu, x: 0, y: -26, state: 'HITSTUN', flashTicks: 0, invulnTicks: 0 };
+            if (cpu.type === 'SEARS') drawSears(fakeTop, 0, 42, cpu.facingRight, false, 2);
+            else if (cpu.type === 'LINCOLN') drawLincoln(fakeTop, 0, 42, cpu.facingRight, false, 2);
+            else drawLiberty(fakeTop, 0, 42, cpu.facingRight, false, 2);
+            ctx.restore();
+          }
         }
-        drawSkyDeckBox(f.deckX + sx, gy - f.deckY);
+        if (roundPhase === 'FATALITY') drawSkyDeckBox(f.deckX + sx, gy - f.deckY);
       } else if (f.kind === 'CTA_TRAIN') {
-        // Flashing red-and-white CTA Railroad Crossing Signal!
-        const gateX = cx - f.dir * 54;
-        rect(gateX - 2, gy - 62, 5, 62, '#C8D0DC');
-        rect(gateX - 10, gy - 56, 20, 6, '#141820');
-        const blink = ((tick >> 2) & 1) === 0;
-        rect(gateX - 8, gy - 55, 6, 4, blink ? '#FF2222' : '#4A1010');
-        rect(gateX + 2, gy - 55, 6, 4, blink ? '#4A1010' : '#FF2222');
+        if (roundPhase === 'FATALITY') {
+          const gateX = cx - f.dir * 54;
+          rect(gateX - 2, gy - 62, 5, 62, '#C8D0DC');
+          rect(gateX - 10, gy - 56, 20, 6, '#141820');
+          const blink = ((tick >> 2) & 1) === 0;
+          rect(gateX - 8, gy - 55, 6, 4, blink ? '#FF2222' : '#4A1010');
+          rect(gateX + 2, gy - 55, 6, 4, blink ? '#4A1010' : '#FF2222');
+        }
         if (f.smooshed) drawSmooshedPuddle(cpu.x);
-        if (f.ticks >= 38) drawCtaTrain(f.trainX + sx, f.dir);
+        if (roundPhase === 'FATALITY' && f.ticks >= 38) drawCtaTrain(f.trainX + sx, f.dir);
       } else if (f.kind === 'AL_CAPONE') {
         if (f.shattered) {
           drawSmooshedPuddle(cpu.x);
         } else {
-          // Draw bullet holes & sparks riddling Statue of Liberty!
           for (const h of f.bulletHoles) {
             rect(cx + h.dx - 2, gy - h.y - 2, 4, 4, '#0A0B12');
             rect(cx + h.dx - 1, gy - h.y - 1, 2, 2, '#D92218');
           }
         }
-        // Streaking Tommy Gun tracer rounds!
-        for (const b of f.bullets) {
-          rect((b.x + sx) - 8, (gy - b.y) - 1, 16, 3, '#FFEE55');
-          rect((b.x + sx) - 4, (gy - b.y), 8, 1, '#FFFFFF');
+        if (roundPhase === 'FATALITY') {
+          for (const b of f.bullets) {
+            rect((b.x + sx) - 8, (gy - b.y) - 1, 16, 3, '#FFEE55');
+            rect((b.x + sx) - 4, (gy - b.y), 8, 1, '#FFFFFF');
+          }
+          drawAlCapone(f.caponeX, f.dir, f.ticks >= 24 && f.ticks <= 104, f.ticks);
         }
-        drawAlCapone(f.caponeX, f.dir, f.ticks >= 24 && f.ticks <= 104, f.ticks);
       } else if (f.kind === 'RAT_SWARM') {
         if (f.devoured) {
           drawSmooshedPuddle(cpu.x);
-          // gnawed bones & the occasional last scrap
           rect(cx - 14, gy - 4, 10, 2, '#EDEDE0'); rect(cx + 6, gy - 5, 8, 2, '#EDEDE0');
         }
-        for (const r of f.rats) {
-          const up = (r.climb2 || 0) * r.climb * 78;
-          const dir2 = (f.ticks < 104) ? -r.side : r.side;
-          drawRat(r.x + sx, gy - up + (((f.ticks + (r.ph * 3 | 0)) & 3) < 2 ? 0 : -1), dir2, f.ticks + (r.ph * 5 | 0));
+        if (roundPhase === 'FATALITY') {
+          for (const r of f.rats) {
+            const up = (r.climb2 || 0) * r.climb * 78;
+            const dir2 = (f.ticks < 104) ? -r.side : r.side;
+            drawRat(r.x + sx, gy - up + (((f.ticks + (r.ph * 3 | 0)) & 3) < 2 ? 0 : -1), dir2, f.ticks + (r.ph * 5 | 0));
+          }
         }
       } else if (f.kind === 'GARBAGE') {
         for (const b of f.bags) {
@@ -4500,10 +4880,114 @@
           drawGarbageBag(cx + b.dx, gy - b.y + 2, b.sz, b.col);
         }
       } else if (f.kind === 'PIZZA_SLICE') {
-        drawPizzaSlice(f.sliceX + sx, gy - f.sliceY, f.dir);
+        drawPizzaSlice(f.sliceX + sx, gy - f.sliceY, f.dir, f.stuck);
       } else if (f.kind === 'LOU_REED') {
         if (f.exploded) drawSmooshedPuddle(cpu.x);
-        drawLouReed(f.louX, f.dir, f.stab, f.ticks, f.ticks < 70 && Math.abs(f.louX - (cpu.x - f.dir * 62)) > 6, f.injected);
+        if (roundPhase === 'FATALITY') {
+          drawLouReed(f.louX, f.dir, f.stab, f.ticks, f.ticks < 70 && Math.abs(f.louX - (cpu.x - f.dir * 62)) > 6, f.injected);
+        }
+      } else if (f.kind === 'EMANCIPATION') {
+        if (f.burst) {
+          drawSmooshedPuddle(cpu.x);
+          // Crumpled Emancipation Proclamation scroll lying beside puddle
+          rect(cx - 26, gy - 8, 52, 8, '#E6D09E');
+          rect(cx - 30, gy - 9, 5, 10, '#7A421E');
+          rect(cx + 25, gy - 9, 5, 10, '#7A421E');
+          rect(cx - 6, gy - 6, 8, 4, '#C4202B');
+        } else {
+          const sy0 = gy - f.scrollY;
+          const sw = Math.max(24, (74 * (f.squish || 1)) | 0);
+          const sh = f.wrapped ? 92 : 68;
+          rect(cx - sw / 2 - 4, sy0 - sh / 2 - 2, sw + 8, sh + 4, '#0A0B12');
+          rect(cx - sw / 2, sy0 - sh / 2, sw, sh, '#F5E6C4');
+          rect(cx - sw / 2 + 4, sy0 - sh / 2 + 4, sw - 8, sh - 8, '#EAD4A4');
+          // Wooden scroll rollers
+          rect(cx - sw / 2 - 6, sy0 - sh / 2 - 4, sw + 12, 6, '#7A421E');
+          rect(cx - sw / 2 - 6, sy0 + sh / 2 - 2, sw + 12, 6, '#7A421E');
+          rect(cx - sw / 2 - 8, sy0 - sh / 2 - 5, 4, 8, '#F2B531');
+          rect(cx + sw / 2 + 4, sy0 - sh / 2 - 5, 4, 8, '#F2B531');
+          for (let ly = -sh / 2 + 12; ly < sh / 2 - 14; ly += 8) {
+            rect(cx - sw / 2 + 8, sy0 + ly, Math.max(6, sw - 16), 2, '#3C2816');
+          }
+          rect(cx + sw / 2 - 14, sy0 + sh / 2 - 14, 7, 7, '#C4202B'); // wax seal
+        }
+      } else if (f.kind === 'CIVIL_WAR') {
+        if (f.cwGibbed) drawSmooshedPuddle(cpu.x);
+        if (roundPhase === 'FATALITY') {
+          [-1, 1].forEach(side => {
+            const ux = cx + side * f.cwDist;
+            const d = -side;
+            const coat = side < 0 ? '#1B3B7A' : '#7A828C';
+            const trim = side < 0 ? '#E8C547' : '#3A3E46';
+            // 3 soldiers + 1 cannon on each side
+            [0, 18, 36].forEach((off, idx) => {
+              const sx2 = ux + side * off;
+              const sy2 = gy - (idx % 2) * 2;
+              rect(sx2 - 4, sy2 - 16, 8, 16, coat);
+              rect(sx2 - 3, sy2 - 23, 6, 7, '#E8C4A8');
+              rect(sx2 - 4, sy2 - 26, 8, 4, coat);
+              rect(sx2 + d * 3, sy2 - 14, d * 12, 2, '#4A3218');
+              rect(sx2 + d * 11, sy2 - 14, d * 4, 2, trim);
+            });
+            // Cannon
+            const canX = ux + side * 24;
+            rect(canX - 10, gy - 12, 20, 7, '#2A2E38');
+            rect(canX + d * 6, gy - 11, d * 8, 5, '#4A5060');
+            ctx.fillStyle = '#5A3418'; ctx.beginPath(); ctx.arc(canX, gy - 6, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#0A0B12'; ctx.beginPath(); ctx.arc(canX, gy - 6, 3, 0, Math.PI * 2); ctx.fill();
+          });
+          for (const b of f.cwShots) {
+            if (b.cannon) {
+              ctx.fillStyle = '#14161E'; ctx.beginPath(); ctx.arc(b.x + sx, gy - b.y, 5, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#FF8818'; ctx.beginPath(); ctx.arc(b.x + sx - Math.sign(b.vx) * 5, gy - b.y, 3, 0, Math.PI * 2); ctx.fill();
+            } else {
+              rect((b.x + sx) - 5, (gy - b.y) - 1, 10, 2, '#FFEE55');
+            }
+          }
+        }
+      } else if (f.kind === 'BOOTH') {
+        if (f.headShot) {
+          drawSmooshedPuddle(cpu.x);
+          // Headless slumped body clipped below neck
+          ctx.save();
+          ctx.beginPath(); ctx.rect(cx - 70, gy - 68, 140, 80); ctx.clip();
+          drawFighter(cpu, sx, sy, 2);
+          ctx.restore();
+          rect(cx - 8, gy - 70, 16, 4, '#C81212');
+          rect(cx - 4, gy - 72, 8, 3, '#FF2222');
+        }
+        if (roundPhase === 'FATALITY') {
+          drawBooth(f.boothX, f.dir, f.shotFired, f.ticks);
+        }
+      } else if (f.kind === 'REFLECTING_POOL') {
+        if (f.poolGibbed) drawSmooshedPuddle(cpu.x);
+        if (roundPhase === 'FATALITY') {
+          if (f.poolH > 0) {
+            const pw = 170, ph = f.poolH | 0;
+            ctx.save();
+            ctx.fillStyle = 'rgba(20, 110, 185, 0.58)';
+            ctx.fillRect(cx - pw / 2, gy - ph, pw, ph);
+            rect(cx - pw / 2, gy - ph, pw, 4, '#66F0FF');
+            rect(cx - pw / 2 + 8, gy - ph + 3, pw - 16, 2, '#FFFFFF');
+            ctx.restore();
+          }
+          if (f.ticks >= 30 && !f.poolGibbed) {
+            ctx.save();
+            ctx.globalAlpha = 0.85;
+            const clone = {
+              ...cpu,
+              x: f.cloneX,
+              y: (1 - f.cloneRise) * -86,
+              state: f.ticks >= 56 ? 'PUNCH' : 'IDLE',
+              facingRight: cpu.x >= f.cloneX,
+              flashTicks: 0,
+              invulnTicks: 0
+            };
+            ctx.beginPath(); ctx.rect(cx - 120, gy - 140, 240, 140); ctx.clip();
+            drawFighter(clone, sx, sy, 2);
+            ctx.restore();
+          }
+        }
       }
     }
 
@@ -4603,6 +5087,36 @@
       ctx.restore();
     }
 
+    function drawWashingtonObelisk(px, py, rot, isSuper) {
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(rot);
+      if (isSuper) ctx.scale(1.22, 1.22);
+      // 16-bit tapered marble Washington Monument obelisk with pyramidion tip
+      ctx.fillStyle = '#0A0B12';
+      ctx.beginPath();
+      ctx.moveTo(-24, -7); ctx.lineTo(14, -5); ctx.lineTo(25, 0); ctx.lineTo(14, 5); ctx.lineTo(-24, 7);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#F4F4EE';
+      ctx.beginPath();
+      ctx.moveTo(-22, -5); ctx.lineTo(13, -3); ctx.lineTo(22, 0); ctx.lineTo(13, 3); ctx.lineTo(-22, 5);
+      ctx.closePath(); ctx.fill();
+      // Shaded lower facet & bright upper facet
+      ctx.fillStyle = '#B8BAC4';
+      ctx.beginPath();
+      ctx.moveTo(-22, 0); ctx.lineTo(22, 0); ctx.lineTo(13, 3); ctx.lineTo(-22, 5);
+      ctx.closePath(); ctx.fill();
+      // Pyramidion seam & observation windows
+      rect(12, -3, 2, 6, '#7A7E8C');
+      rect(14, -1, 2, 1, '#1A2438');
+      rect(14, 1, 2, 1, '#1A2438');
+      if (isSuper) {
+        rect(-18, -2, 6, 1, '#66F0FF');
+        rect(-4, -2, 6, 1, '#66F0FF');
+      }
+      ctx.restore();
+    }
+
     // Projectiles
     for (const p of projectiles) {
       const px = (p.x + sx) | 0, py = GROUND_Y - (p.y | 0) + sy;
@@ -4613,6 +5127,8 @@
         } else {
           drawChicagoHotDog(px, py, p.rot || 0, p.anim);
         }
+      } else if (p.type === 'LINCOLN') {
+        drawWashingtonObelisk(px, py, p.rot || 0, p.isSuper);
       } else {
         ctx.fillStyle = fl ? '#D92614' : '#FF3A1F';
         ctx.beginPath(); ctx.ellipse(px, py, p.rx + 3, p.ry + 3, 0, 0, Math.PI*2); ctx.fill();
