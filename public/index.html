@@ -674,7 +674,10 @@
     TAJ_MAHAL: { id: 'TAJ_MAHAL', name: 'TAJ MAHAL',         short: 'TAJ MAHAL',origin: 'AGRA, INDIA',      special: 'LOTUS CHAKRA',  superName: 'MUGHAL SOLAR',      accent: '#FFB8D2', mapX: 276, mapY: 104 },
     PYRAMIDS:  { id: 'PYRAMIDS',  name: 'GREAT PYRAMID',     short: 'PYRAMID',  origin: 'GIZA, EGYPT',      special: 'SCARAB BLAST',  superName: 'RA SOLAR BEAM',     accent: '#FFD24C', mapX: 218, mapY: 108 }
   };
-  const ROSTER = ['SEARS', 'LIBERTY', 'LINCOLN', 'ARCH', 'EIFFEL', 'BIG_BEN', 'TAJ_MAHAL', 'PYRAMIDS'];
+  const PREVIEW_ALL = new URLSearchParams(window.location.search).has('preview');
+  const LIVE_ROSTER = ['SEARS', 'LIBERTY'];
+  const ALL_ROSTER = ['SEARS', 'LIBERTY', 'LINCOLN', 'ARCH', 'EIFFEL', 'BIG_BEN', 'TAJ_MAHAL', 'PYRAMIDS'];
+  const ROSTER = PREVIEW_ALL ? ALL_ROSTER : LIVE_ROSTER;
 
   let screen = 'TITLE'; // TITLE, SELECT, WORLD_MAP, FIGHT, VICTORY
   let selected = 'SEARS';
@@ -1014,18 +1017,23 @@
   }
 
   function startMatch(choice, directOpp = null) {
-    selected = choice;
+    const safeChoice = ROSTER.includes(choice) ? choice : ROSTER[0];
+    selected = safeChoice;
     if (directOpp) {
       tourQueue = [directOpp];
       tourIndex = 0;
       tourDefeated = [];
-      beginTourFight(choice, directOpp);
+      beginTourFight(safeChoice, directOpp);
       return;
     }
-    tourQueue = ROSTER.filter(id => id !== choice);
+    tourQueue = ROSTER.filter(id => id !== safeChoice);
     tourIndex = 0;
     tourDefeated = [];
-    mapFromType = choice;
+    if (tourQueue.length <= 1) {
+      beginTourFight(safeChoice, tourQueue[0] || ROSTER[0]);
+      return;
+    }
+    mapFromType = safeChoice;
     mapToType = tourQueue[0];
     mapTicks = 0;
     screen = 'WORLD_MAP';
@@ -1132,7 +1140,7 @@
       const idx = ROSTER.indexOf(selected);
       if (k === 'arrowleft' || k === 'a') { selected = ROSTER[(idx + ROSTER.length - 1) % ROSTER.length]; playSfx('ui'); }
       else if (k === 'arrowright' || k === 'd') { selected = ROSTER[(idx + 1) % ROSTER.length]; playSfx('ui'); }
-      else if (k === 'arrowup' || k === 'w' || k === 'arrowdown' || k === 's') { selected = ROSTER[(idx + 4) % ROSTER.length]; playSfx('ui'); }
+      else if (ROSTER.length > 4 && (k === 'arrowup' || k === 'w' || k === 'arrowdown' || k === 's')) { selected = ROSTER[(idx + 4) % ROSTER.length]; playSfx('ui'); }
       else if (k === 'enter' || k === ' ' || k === 'j' || k === 'z') startMatch(selected);
       return;
     }
@@ -1171,10 +1179,17 @@
     const cx = ((e.clientX - rect.left) / rect.width) * W;
     const cy = ((e.clientY - rect.top) / rect.height) * H;
     if (screen === 'SELECT') {
+      if (ROSTER.length === 2) {
+        if (cy > 180) { startMatch(selected); return; }
+        const pick = cx < W / 2 ? ROSTER[0] : ROSTER[1];
+        if (selected === pick) startMatch(pick);
+        else { selected = pick; playSfx('ui'); }
+        return;
+      }
       if (cy > 186) { startMatch(selected); return; }
       const col = Math.min(3, Math.max(0, Math.floor((cx - 8) / 92)));
       const row = cy < 110 ? 0 : 1;
-      const pick = ROSTER[row * 4 + col];
+      const pick = ROSTER[Math.min(ROSTER.length - 1, row * 4 + col)];
       if (selected === pick) startMatch(pick);
       else { selected = pick; playSfx('ui'); }
     } else if (screen === 'WORLD_MAP') {
@@ -4712,8 +4727,34 @@
       rect(0, 0, W, H, '#100E24');
       for (let y = 0; y < H; y += 8) rect(0, y, W, 1, '#1C193D');
       for (let x = 0; x < W; x += 8) rect(x, 0, 1, H, '#1C193D');
+
+      if (ROSTER.length === 2) {
+        pxText('SELECT YOUR MONUMENT', W/2, 22, '#FFDD44', 14, 'center');
+        pxText('SEARS TOWER VS STATUE OF LIBERTY', W/2, 35, '#88F0FF', 8, 'center');
+
+        [[ROSTER[0], 22], [ROSTER[1], 202]].forEach(([id, cx]) => {
+          const sel = selected === id;
+          rect(cx, 44, 160, 128, sel ? '#1E2448' : '#14162B');
+          ctx.strokeStyle = sel ? (((tick >> 2) & 1) ? '#FFEE55' : MONUMENTS[id].accent) : '#424B6B';
+          ctx.lineWidth = sel ? 2 : 1;
+          ctx.strokeRect(cx + 0.5, 44.5, 159, 127);
+          const f = makeFighter(1, id, true, cx + 80, id === 'SEARS');
+          f.y = GROUND_Y - 138;
+          drawFighter(f, 0, 0, 1.35);
+          pxText(sel ? 'P1' : 'CPU', cx + 8, 56, sel ? '#FFEE55' : '#FF6666', 9, 'left');
+          pxText(MONUMENTS[id].name, cx + 80, 149, '#FFFFFF', 8, 'center');
+          pxText(MONUMENTS[id].origin, cx + 80, 159, MONUMENTS[id].accent, 7, 'center');
+          pxText('SP: ' + MONUMENTS[id].special, cx + 80, 168, '#B8C4DC', 7, 'center');
+        });
+
+        rect(70, 184, 244, 20, '#1E2244');
+        ctx.strokeStyle = '#FFDD44'; ctx.lineWidth = 1; ctx.strokeRect(70.5, 184.5, 243, 19);
+        pxText('CLICK CARD TO PICK - CLICK AGAIN TO FIGHT!', W/2, 197, '#FFFFFF', 8, 'center');
+        return;
+      }
+
       pxText('SELECT YOUR MONUMENT', W/2, 16, '#FFDD44', 13, 'center');
-      pxText('WORLD TOUR: 8 MONUMENTS', W/2, 26, '#88F0FF', 7, 'center');
+      pxText('WORLD TOUR: ' + ROSTER.length + ' MONUMENTS', W/2, 26, '#88F0FF', 7, 'center');
 
       ROSTER.forEach((id, idx) => {
         const col = idx % 4, row = Math.floor(idx / 4);
